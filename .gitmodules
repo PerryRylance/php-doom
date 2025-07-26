@@ -1,0 +1,3 @@
+[submodule "external/doom"]
+	path = external/doom
+	url = https://github.com/id-Software/DOOM.git
