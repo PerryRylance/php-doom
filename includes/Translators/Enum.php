@@ -11,6 +11,7 @@ use Remorhaz\JSON\Path\Query\QueryFactory;
 
 class Enum extends Translator
 {
+    // TODO: Really should only be a NodeObjectValue, but some arrays are used in tests. This is not a Clang pattern - Clang puts all child nodes in "inner", probs should copy this pattern in the test data
     public function translate(NodeObjectValue | NodeArrayValue $document, string $path)
     {
         $processor = Processor::create();
@@ -46,7 +47,7 @@ class Enum extends Translator
                 if($constant->type->qualType === Clang::INT)
                     $value = (int)$constant->value;
                 else
-                    $value = $constant->value;
+                    throw new TranslationException("Unknown qualType '{$constant->type->qualType}'");
             }
             else
                 $value = $index++;
