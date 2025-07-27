@@ -8,7 +8,7 @@ use Tests\TranslationTestCase;
 
 class EnumTest extends TranslationTestCase
 {
-    protected function testPureEnum(string $jsonFile, array $items, ?string $path = '$'): void
+    protected function assertPureEnum(string $jsonFile, array $items, ?string $path = '$'): void
     {
         $this->evaluateTranslation($jsonFile, new Enum, $path);
 
@@ -21,9 +21,20 @@ class EnumTest extends TranslationTestCase
         }
     }
 
+    protected function assertBackedEnum(string $jsonFile, array $items, ?string $path = '$'): void
+    {
+        $this->evaluateTranslation($jsonFile, new Enum, $path);
+
+        foreach($items as $key => $value)
+        {
+            $this->assertDefined($key);
+            $this->assertEquals($value, constant($key));
+        }
+    }
+
     public function testEnum(): void
     {
-        $this->testPureEnum('./tests/Assets/enum.json', [
+        $this->assertPureEnum('./tests/Assets/enum.json', [
             'ML_LABEL',
             'ML_THINGS',
             'ML_LINEDEFS',
@@ -42,15 +53,14 @@ class EnumTest extends TranslationTestCase
 
     public function testBackedEnum(): void
     {
-        $this->evaluateTranslation('./tests/Assets/backed-enum.json', new Enum);
-
-        $this->assertDefined('VERSION');
-        $this->assertEquals(110, constant('VERSION'));
+        $this->assertBackedEnum('./tests/Assets/backed-enum.json', [
+            'VERSION' => 110
+        ]);
     }
 
     public function testTypedefEnum(): void
     {
-        $this->testPureEnum(
+        $this->assertPureEnum(
             './tests/Assets/typedef-enum.json', 
             [
                 'ga_nothing',
@@ -63,6 +73,27 @@ class EnumTest extends TranslationTestCase
                 'ga_victory',
                 'ga_worlddone',
                 'ga_screenshot'
+            ],
+            '$[0]'
+        );
+    }
+
+    public function testBackedTypedefEnum(): void
+    {
+        $this->assertBackedEnum(
+            './tests/Assets/backed-typedef-enum.json',
+            [
+                'BT_ATTACK' => 1,
+                'BT_USE' => 2,
+                'BT_SPECIAL' => 128,
+                'BT_SPECIALMASK' => 3,
+                'BT_CHANGE' => 4,
+                'BT_WEAPONMASK' => (8 + 16 + 32),
+                'BT_WEAPONSHIFT' => 3,
+                'BTS_PAUSE' => 1,
+                'BTS_SAVEGAME' => 2,
+                'BTS_SAVEMASK' => (4 + 8 + 16),
+                'BTS_SAVESHIFT' => 2
             ],
             '$[0]'
         );
