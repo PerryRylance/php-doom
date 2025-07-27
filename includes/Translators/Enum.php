@@ -8,7 +8,7 @@ use Remorhaz\JSON\Data\Value\DecodedJson\NodeObjectValue;
 use Remorhaz\JSON\Path\Processor\Processor;
 use Remorhaz\JSON\Path\Query\QueryFactory;
 
-class Enum
+class Enum extends Translator
 {
     public function translate(NodeObjectValue $document, string $path)
     {
@@ -23,7 +23,7 @@ class Enum
         $inner = $processor->select( $factory->createQuery("$path.inner"), $document );
 
         $lines = [];
-        $value = 0;
+        $index = 0;
 
         foreach($inner->decode()[0] as $obj)
         {
@@ -34,8 +34,23 @@ class Enum
                 throw new TranslationException("Expected 'type.qualType' to be " . Clang::INT);
 
             $name = $obj->name;
+
+            if(property_exists($obj, 'inner'))
+            {
+                if($obj->inner[0]->kind !== Clang::CONSTANT_EXPR)
+                    throw new TranslationException("Expected 'inner.0.kind' to be " . Clang::CONSTANT_EXPR);
+
+                $constant = $obj->inner[0];
+
+                if($constant->type->qualType === Clang::INT)
+                    $value = (int)$constant->value;
+                else
+                    $value = $constant->value;
+            }
+            else
+                $value = $index++;
+
             $lines []= "define('$name', $value);";
-            $value++;
         }
 
         return implode(PHP_EOL, $lines) . PHP_EOL;

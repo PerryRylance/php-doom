@@ -1,1 +1,1 @@
-{"version":1,"defects":{"Tests\\Unit\\EnumTest::testEnum":8},"times":{"Tests\\Unit\\EnumTest::testEnum":0.016}}
+{"version":1,"defects":{"Tests\\Unit\\EnumTest::testEnum":8,"Tests\\Unit\\EnumTest::testBackedEnum":7},"times":{"Tests\\Unit\\EnumTest::testEnum":0.022,"Tests\\Unit\\EnumTest::testBackedEnum":1.155}}

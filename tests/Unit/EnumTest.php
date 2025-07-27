@@ -2,24 +2,15 @@
 
 namespace Tests\Unit;
 
-use Remorhaz\JSON\Data\Value\DecodedJson;
 use PerryRylance\PhpDoom\Translators\Enum;
 use Tests\TestCase;
+use Tests\TranslationTestCase;
 
-class EnumTest extends TestCase
+class EnumTest extends TranslationTestCase
 {
     public function testEnum(): void
     {
-        $data = file_get_contents('./tests/Assets/enum.json');
-        $json = json_decode($data);
-
-        $factory = DecodedJson\NodeValueFactory::create();
-        $document = $factory->createValue($json);
-
-        $translator = new Enum();
-        $php = $translator->translate($document, '$');
-
-        eval($php);
+        $this->evaluateTranslation('./tests/Assets/enum.json', new Enum);
 
         $expected = 0;
 
@@ -37,10 +28,18 @@ class EnumTest extends TestCase
             'ML_BLOCKMAP',
         ] as $name)
         {
-            $this->assertTrue(defined($name));
+            $this->assertDefined($name);
             $this->assertEquals($expected++, constant($name));
         }
     }
 
     // public function testThrowsTryingToTranslateNonEnum
+
+    public function testBackedEnum(): void
+    {
+        $this->evaluateTranslation('./tests/Assets/backed-enum.json', new Enum);
+
+        $this->assertDefined('VERSION');
+        $this->assertEquals(110, constant('VERSION'));
+    }
 }
