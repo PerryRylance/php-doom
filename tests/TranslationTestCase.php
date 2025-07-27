@@ -12,7 +12,7 @@ class TranslationTestCase extends TestCase
         $this->assertTrue(defined($name));
     }
 
-    protected function evaluateTranslation(string $jsonFile, Translator $translator): void
+    protected function evaluateTranslation(string $jsonFile, Translator $translator, ?string $path = '$'): void
     {
         $data = file_get_contents($jsonFile);
         $json = json_decode($data);
@@ -20,7 +20,7 @@ class TranslationTestCase extends TestCase
         $factory = DecodedJson\NodeValueFactory::create();
         $document = $factory->createValue($json);
 
-        $php = $translator->translate($document, '$');
+        $php = $translator->translate($document, $path);
 
         eval($php);
     }

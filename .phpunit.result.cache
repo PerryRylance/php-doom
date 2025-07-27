@@ -1,1 +1,1 @@
-{"version":1,"defects":{"Tests\\Unit\\EnumTest::testEnum":8,"Tests\\Unit\\EnumTest::testBackedEnum":7},"times":{"Tests\\Unit\\EnumTest::testEnum":0.022,"Tests\\Unit\\EnumTest::testBackedEnum":1.155}}
+{"version":1,"defects":{"Tests\\Unit\\EnumTest::testEnum":8,"Tests\\Unit\\EnumTest::testBackedEnum":7,"Tests\\Unit\\EnumTest::testTypedefEnum":8},"times":{"Tests\\Unit\\EnumTest::testEnum":0.019,"Tests\\Unit\\EnumTest::testBackedEnum":0.003,"Tests\\Unit\\EnumTest::testTypedefEnum":1.041}}

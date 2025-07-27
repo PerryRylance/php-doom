@@ -4,13 +4,14 @@ namespace PerryRylance\PhpDoom\Translators;
 
 use PerryRylance\PhpDoom\Clang;
 use PerryRylance\PhpDoom\Exceptions\TranslationException;
+use Remorhaz\JSON\Data\Value\DecodedJson\NodeArrayValue;
 use Remorhaz\JSON\Data\Value\DecodedJson\NodeObjectValue;
 use Remorhaz\JSON\Path\Processor\Processor;
 use Remorhaz\JSON\Path\Query\QueryFactory;
 
 class Enum extends Translator
 {
-    public function translate(NodeObjectValue $document, string $path)
+    public function translate(NodeObjectValue | NodeArrayValue $document, string $path)
     {
         $processor = Processor::create();
         $factory = QueryFactory::create();

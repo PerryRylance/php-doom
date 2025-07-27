@@ -8,13 +8,22 @@ use Tests\TranslationTestCase;
 
 class EnumTest extends TranslationTestCase
 {
-    public function testEnum(): void
+    protected function testPureEnum(string $jsonFile, array $items, ?string $path = '$'): void
     {
-        $this->evaluateTranslation('./tests/Assets/enum.json', new Enum);
+        $this->evaluateTranslation($jsonFile, new Enum, $path);
 
         $expected = 0;
 
-        foreach([
+        foreach($items as $name)
+        {
+            $this->assertDefined($name);
+            $this->assertEquals($expected++, constant($name));
+        }
+    }
+
+    public function testEnum(): void
+    {
+        $this->testPureEnum('./tests/Assets/enum.json', [
             'ML_LABEL',
             'ML_THINGS',
             'ML_LINEDEFS',
@@ -26,11 +35,7 @@ class EnumTest extends TranslationTestCase
             'ML_SECTORS',
             'ML_REJECT',
             'ML_BLOCKMAP',
-        ] as $name)
-        {
-            $this->assertDefined($name);
-            $this->assertEquals($expected++, constant($name));
-        }
+        ]);
     }
 
     // public function testThrowsTryingToTranslateNonEnum
@@ -41,5 +46,25 @@ class EnumTest extends TranslationTestCase
 
         $this->assertDefined('VERSION');
         $this->assertEquals(110, constant('VERSION'));
+    }
+
+    public function testTypedefEnum(): void
+    {
+        $this->testPureEnum(
+            './tests/Assets/typedef-enum.json', 
+            [
+                'ga_nothing',
+                'ga_loadlevel',
+                'ga_newgame',
+                'ga_loadgame',
+                'ga_savegame',
+                'ga_playdemo',
+                'ga_completed',
+                'ga_victory',
+                'ga_worlddone',
+                'ga_screenshot'
+            ],
+            '$[0]'
+        );
     }
 }
