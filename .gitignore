@@ -1,2 +1,4 @@
 vendor
 ast.json
+build/*
+!build/.gitkeep
