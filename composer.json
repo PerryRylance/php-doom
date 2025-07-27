@@ -1,5 +1,19 @@
 {
+    "autoload": {
+        "psr-4": {
+            "PerryRylance\\PhpDoom\\": "includes/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
     "require": {
-        "pcrov/jsonreader": "^1.0"
+        "pcrov/jsonreader": "^1.0",
+        "remorhaz/php-json-path": "^0.8.1"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11"
     }
 }
