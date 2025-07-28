@@ -52,7 +52,7 @@ class Enum extends Translator
             else
                 $value = $index++;
 
-            $lines []= "define('$name', $value);";
+            $lines []= "if(!defined('$name')) define('$name', $value);";
         }
 
         return implode(PHP_EOL, $lines) . PHP_EOL;
