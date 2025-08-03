@@ -34,7 +34,7 @@ class EnumTest extends TranslationTestCase
 
     public function testEnum(): void
     {
-        $this->assertPureEnum('./tests/Assets/enum.json', [
+        $this->assertPureEnum('./tests/Fixtures/enum.json', [
             'ML_LABEL',
             'ML_THINGS',
             'ML_LINEDEFS',
@@ -53,7 +53,7 @@ class EnumTest extends TranslationTestCase
 
     public function testBackedEnum(): void
     {
-        $this->assertBackedEnum('./tests/Assets/backed-enum.json', [
+        $this->assertBackedEnum('./tests/Fixtures/backed-enum.json', [
             'VERSION' => 110
         ]);
     }
@@ -61,7 +61,7 @@ class EnumTest extends TranslationTestCase
     public function testTypedefEnum(): void
     {
         $this->assertPureEnum(
-            './tests/Assets/typedef-enum.json', 
+            './tests/Fixtures/typedef-enum.json', 
             [
                 'ga_nothing',
                 'ga_loadlevel',
@@ -81,7 +81,7 @@ class EnumTest extends TranslationTestCase
     public function testBackedTypedefEnum(): void
     {
         $this->assertBackedEnum(
-            './tests/Assets/backed-typedef-enum.json',
+            './tests/Fixtures/backed-typedef-enum.json',
             [
                 'BT_ATTACK' => 1,
                 'BT_USE' => 2,
