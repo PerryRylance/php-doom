@@ -1,4 +1,5 @@
 vendor
-ast.json
-build/*
-!build/.gitkeep
+build/ast/*.json
+build/php/*.php
+!build/ast/.gitkeep
+!build/php/.gitkeep
