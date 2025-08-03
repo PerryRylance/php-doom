@@ -17,15 +17,9 @@ class Enum extends Translator
     // TODO: Really should only be a NodeObjectValue, but some arrays are used in tests. This is not a Clang pattern - Clang puts all child nodes in "inner", probs should copy this pattern in the test data
     public function translate(NodeObjectValue | NodeArrayValue $document, string $path): string
     {
-        $processor = Processor::create();
-        $factory = QueryFactory::create();
+        $this->assertKind(Clang::ENUM_DECL, $document, $path);
 
-        $kind = $processor->select( $factory->createQuery("$path.kind"), $document );
-
-        if($kind->decode()[0] !== Clang::ENUM_DECL)
-            throw new TranslationException("Expected 'kind' to be " . Clang::ENUM_DECL);
-
-        $inner = $processor->select( $factory->createQuery("$path.inner"), $document );
+        $inner = $this->query("$path.inner", $document);
 
         $lines = [];
         $index = 0;
