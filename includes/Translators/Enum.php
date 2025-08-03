@@ -2,6 +2,7 @@
 
 namespace PerryRylance\PhpDoom\Translators;
 
+use PerryRylance\PhpDoom\AstBatchTransformer;
 use PerryRylance\PhpDoom\Clang;
 use PerryRylance\PhpDoom\Exceptions\TranslationException;
 use Remorhaz\JSON\Data\Value\DecodedJson\NodeArrayValue;
@@ -11,8 +12,10 @@ use Remorhaz\JSON\Path\Query\QueryFactory;
 
 class Enum extends Translator
 {
+    private array $declared = [];
+
     // TODO: Really should only be a NodeObjectValue, but some arrays are used in tests. This is not a Clang pattern - Clang puts all child nodes in "inner", probs should copy this pattern in the test data
-    public function translate(NodeObjectValue | NodeArrayValue $document, string $path)
+    public function translate(NodeObjectValue | NodeArrayValue $document, string $path): string
     {
         $processor = Processor::create();
         $factory = QueryFactory::create();
@@ -37,6 +40,9 @@ class Enum extends Translator
 
             $name = $obj->name;
 
+            if(isset($this->declared[$name]))
+                continue;
+
             if(property_exists($obj, 'inner'))
             {
                 if($obj->inner[0]->kind !== Clang::CONSTANT_EXPR)
@@ -52,9 +58,11 @@ class Enum extends Translator
             else
                 $value = $index++;
 
-            $lines []= "if(!defined('$name')) define('$name', $value);";
+            $lines []= "define('$name', $value);";
+
+            $this->declared[$name] = true;
         }
 
-        return implode(PHP_EOL, $lines) . PHP_EOL;
+        return implode(PHP_EOL, $lines);
     }
 }

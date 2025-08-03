@@ -9,6 +9,9 @@
             "Tests\\": "tests/"
         }
     },
+    "scripts": {
+        "build": "php build.php"
+    },
     "require": {
         "pcrov/jsonreader": "^1.0",
         "remorhaz/php-json-path": "^0.8.1"

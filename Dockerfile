@@ -16,5 +16,5 @@ RUN for file in external/doom/linuxdoom-1.10/*.c; do \
 		-isystem $(clang -print-resource-dir)/include \
 		-Xclang -ast-dump=json \
 		-fsyntax-only \
-		"$file" > "build/${base}.ast.json" \
+		"$file" > "build/ast/${base}.ast.json" \
 	done

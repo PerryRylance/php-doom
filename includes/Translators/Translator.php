@@ -6,5 +6,5 @@ use Remorhaz\JSON\Data\Value\DecodedJson\NodeObjectValue;
 
 abstract class Translator
 {
-    abstract public function translate(NodeObjectValue $document, string $path);
+    abstract public function translate(NodeObjectValue $document, string $path): string;
 }
