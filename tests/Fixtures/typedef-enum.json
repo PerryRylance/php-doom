@@ -1,411 +1,400 @@
-[
-    {
-        "id": "0x55563c8da648",
-        "kind": "EnumDecl",
-        "loc": {
-            "offset": 1112,
-            "line": 53,
-            "col": 9,
-            "tokLen": 4,
-            "includedFrom": {
-                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
-            }
-        },
-        "range": {
-            "begin": {
+{
+	"id": "typedef-struct-flat-test-fixture",
+	"kind": "TranslationUnitDecl",
+	"loc": {},
+	"range": {
+		"begin": {},
+		"end": {}
+	},
+	"inner": [
+        {
+            "id": "0x55563c8da648",
+            "kind": "EnumDecl",
+            "loc": {
                 "offset": 1112,
+                "line": 53,
                 "col": 9,
                 "tokLen": 4,
                 "includedFrom": {
                     "file": "external/doom/linuxdoom-1.10/st_stuff.h"
                 }
             },
-            "end": {
-                "offset": 1290,
-                "line": 65,
-                "col": 1,
-                "tokLen": 1,
-                "includedFrom": {
-                    "file": "external/doom/linuxdoom-1.10/st_stuff.h"
-                }
-            }
-        },
-        "inner": [
-            {
-                "id": "0x55563c8da710",
-                "kind": "EnumConstantDecl",
-                "loc": {
-                    "offset": 1123,
-                    "line": 55,
-                    "col": 5,
-                    "tokLen": 10,
+            "range": {
+                "begin": {
+                    "offset": 1112,
+                    "col": 9,
+                    "tokLen": 4,
                     "includedFrom": {
                         "file": "external/doom/linuxdoom-1.10/st_stuff.h"
                     }
                 },
-                "range": {
-                    "begin": {
+                "end": {
+                    "offset": 1290,
+                    "line": 65,
+                    "col": 1,
+                    "tokLen": 1,
+                    "includedFrom": {
+                        "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                    }
+                }
+            },
+            "inner": [
+                {
+                    "id": "0x55563c8da710",
+                    "kind": "EnumConstantDecl",
+                    "loc": {
                         "offset": 1123,
+                        "line": 55,
                         "col": 5,
                         "tokLen": 10,
                         "includedFrom": {
                             "file": "external/doom/linuxdoom-1.10/st_stuff.h"
                         }
                     },
-                    "end": {
-                        "offset": 1123,
-                        "col": 5,
-                        "tokLen": 10,
-                        "includedFrom": {
-                            "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                    "range": {
+                        "begin": {
+                            "offset": 1123,
+                            "col": 5,
+                            "tokLen": 10,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
+                        },
+                        "end": {
+                            "offset": 1123,
+                            "col": 5,
+                            "tokLen": 10,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
                         }
+                    },
+                    "name": "ga_nothing",
+                    "type": {
+                        "qualType": "int"
                     }
                 },
-                "name": "ga_nothing",
-                "type": {
-                    "qualType": "int"
-                }
-            },
-            {
-                "id": "0x55563c8da768",
-                "kind": "EnumConstantDecl",
-                "loc": {
-                    "offset": 1139,
-                    "line": 56,
-                    "col": 5,
-                    "tokLen": 12,
-                    "includedFrom": {
-                        "file": "external/doom/linuxdoom-1.10/st_stuff.h"
-                    }
-                },
-                "range": {
-                    "begin": {
+                {
+                    "id": "0x55563c8da768",
+                    "kind": "EnumConstantDecl",
+                    "loc": {
                         "offset": 1139,
+                        "line": 56,
                         "col": 5,
                         "tokLen": 12,
                         "includedFrom": {
                             "file": "external/doom/linuxdoom-1.10/st_stuff.h"
                         }
                     },
-                    "end": {
-                        "offset": 1139,
-                        "col": 5,
-                        "tokLen": 12,
-                        "includedFrom": {
-                            "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                    "range": {
+                        "begin": {
+                            "offset": 1139,
+                            "col": 5,
+                            "tokLen": 12,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
+                        },
+                        "end": {
+                            "offset": 1139,
+                            "col": 5,
+                            "tokLen": 12,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
                         }
+                    },
+                    "name": "ga_loadlevel",
+                    "type": {
+                        "qualType": "int"
                     }
                 },
-                "name": "ga_loadlevel",
-                "type": {
-                    "qualType": "int"
-                }
-            },
-            {
-                "id": "0x55563c8da7c0",
-                "kind": "EnumConstantDecl",
-                "loc": {
-                    "offset": 1157,
-                    "line": 57,
-                    "col": 5,
-                    "tokLen": 10,
-                    "includedFrom": {
-                        "file": "external/doom/linuxdoom-1.10/st_stuff.h"
-                    }
-                },
-                "range": {
-                    "begin": {
+                {
+                    "id": "0x55563c8da7c0",
+                    "kind": "EnumConstantDecl",
+                    "loc": {
                         "offset": 1157,
+                        "line": 57,
                         "col": 5,
                         "tokLen": 10,
                         "includedFrom": {
                             "file": "external/doom/linuxdoom-1.10/st_stuff.h"
                         }
                     },
-                    "end": {
-                        "offset": 1157,
-                        "col": 5,
-                        "tokLen": 10,
-                        "includedFrom": {
-                            "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                    "range": {
+                        "begin": {
+                            "offset": 1157,
+                            "col": 5,
+                            "tokLen": 10,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
+                        },
+                        "end": {
+                            "offset": 1157,
+                            "col": 5,
+                            "tokLen": 10,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
                         }
+                    },
+                    "name": "ga_newgame",
+                    "type": {
+                        "qualType": "int"
                     }
                 },
-                "name": "ga_newgame",
-                "type": {
-                    "qualType": "int"
-                }
-            },
-            {
-                "id": "0x55563c8da818",
-                "kind": "EnumConstantDecl",
-                "loc": {
-                    "offset": 1173,
-                    "line": 58,
-                    "col": 5,
-                    "tokLen": 11,
-                    "includedFrom": {
-                        "file": "external/doom/linuxdoom-1.10/st_stuff.h"
-                    }
-                },
-                "range": {
-                    "begin": {
+                {
+                    "id": "0x55563c8da818",
+                    "kind": "EnumConstantDecl",
+                    "loc": {
                         "offset": 1173,
+                        "line": 58,
                         "col": 5,
                         "tokLen": 11,
                         "includedFrom": {
                             "file": "external/doom/linuxdoom-1.10/st_stuff.h"
                         }
                     },
-                    "end": {
-                        "offset": 1173,
-                        "col": 5,
-                        "tokLen": 11,
-                        "includedFrom": {
-                            "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                    "range": {
+                        "begin": {
+                            "offset": 1173,
+                            "col": 5,
+                            "tokLen": 11,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
+                        },
+                        "end": {
+                            "offset": 1173,
+                            "col": 5,
+                            "tokLen": 11,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
                         }
+                    },
+                    "name": "ga_loadgame",
+                    "type": {
+                        "qualType": "int"
                     }
                 },
-                "name": "ga_loadgame",
-                "type": {
-                    "qualType": "int"
-                }
-            },
-            {
-                "id": "0x55563c8da870",
-                "kind": "EnumConstantDecl",
-                "loc": {
-                    "offset": 1190,
-                    "line": 59,
-                    "col": 5,
-                    "tokLen": 11,
-                    "includedFrom": {
-                        "file": "external/doom/linuxdoom-1.10/st_stuff.h"
-                    }
-                },
-                "range": {
-                    "begin": {
+                {
+                    "id": "0x55563c8da870",
+                    "kind": "EnumConstantDecl",
+                    "loc": {
                         "offset": 1190,
+                        "line": 59,
                         "col": 5,
                         "tokLen": 11,
                         "includedFrom": {
                             "file": "external/doom/linuxdoom-1.10/st_stuff.h"
                         }
                     },
-                    "end": {
-                        "offset": 1190,
-                        "col": 5,
-                        "tokLen": 11,
-                        "includedFrom": {
-                            "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                    "range": {
+                        "begin": {
+                            "offset": 1190,
+                            "col": 5,
+                            "tokLen": 11,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
+                        },
+                        "end": {
+                            "offset": 1190,
+                            "col": 5,
+                            "tokLen": 11,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
                         }
+                    },
+                    "name": "ga_savegame",
+                    "type": {
+                        "qualType": "int"
                     }
                 },
-                "name": "ga_savegame",
-                "type": {
-                    "qualType": "int"
-                }
-            },
-            {
-                "id": "0x55563c8da8c8",
-                "kind": "EnumConstantDecl",
-                "loc": {
-                    "offset": 1207,
-                    "line": 60,
-                    "col": 5,
-                    "tokLen": 11,
-                    "includedFrom": {
-                        "file": "external/doom/linuxdoom-1.10/st_stuff.h"
-                    }
-                },
-                "range": {
-                    "begin": {
+                {
+                    "id": "0x55563c8da8c8",
+                    "kind": "EnumConstantDecl",
+                    "loc": {
                         "offset": 1207,
+                        "line": 60,
                         "col": 5,
                         "tokLen": 11,
                         "includedFrom": {
                             "file": "external/doom/linuxdoom-1.10/st_stuff.h"
                         }
                     },
-                    "end": {
-                        "offset": 1207,
-                        "col": 5,
-                        "tokLen": 11,
-                        "includedFrom": {
-                            "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                    "range": {
+                        "begin": {
+                            "offset": 1207,
+                            "col": 5,
+                            "tokLen": 11,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
+                        },
+                        "end": {
+                            "offset": 1207,
+                            "col": 5,
+                            "tokLen": 11,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
                         }
+                    },
+                    "name": "ga_playdemo",
+                    "type": {
+                        "qualType": "int"
                     }
                 },
-                "name": "ga_playdemo",
-                "type": {
-                    "qualType": "int"
-                }
-            },
-            {
-                "id": "0x55563c8da920",
-                "kind": "EnumConstantDecl",
-                "loc": {
-                    "offset": 1224,
-                    "line": 61,
-                    "col": 5,
-                    "tokLen": 12,
-                    "includedFrom": {
-                        "file": "external/doom/linuxdoom-1.10/st_stuff.h"
-                    }
-                },
-                "range": {
-                    "begin": {
+                {
+                    "id": "0x55563c8da920",
+                    "kind": "EnumConstantDecl",
+                    "loc": {
                         "offset": 1224,
+                        "line": 61,
                         "col": 5,
                         "tokLen": 12,
                         "includedFrom": {
                             "file": "external/doom/linuxdoom-1.10/st_stuff.h"
                         }
                     },
-                    "end": {
-                        "offset": 1224,
-                        "col": 5,
-                        "tokLen": 12,
-                        "includedFrom": {
-                            "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                    "range": {
+                        "begin": {
+                            "offset": 1224,
+                            "col": 5,
+                            "tokLen": 12,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
+                        },
+                        "end": {
+                            "offset": 1224,
+                            "col": 5,
+                            "tokLen": 12,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
                         }
+                    },
+                    "name": "ga_completed",
+                    "type": {
+                        "qualType": "int"
                     }
                 },
-                "name": "ga_completed",
-                "type": {
-                    "qualType": "int"
-                }
-            },
-            {
-                "id": "0x55563c8da978",
-                "kind": "EnumConstantDecl",
-                "loc": {
-                    "offset": 1242,
-                    "line": 62,
-                    "col": 5,
-                    "tokLen": 10,
-                    "includedFrom": {
-                        "file": "external/doom/linuxdoom-1.10/st_stuff.h"
-                    }
-                },
-                "range": {
-                    "begin": {
+                {
+                    "id": "0x55563c8da978",
+                    "kind": "EnumConstantDecl",
+                    "loc": {
                         "offset": 1242,
+                        "line": 62,
                         "col": 5,
                         "tokLen": 10,
                         "includedFrom": {
                             "file": "external/doom/linuxdoom-1.10/st_stuff.h"
                         }
                     },
-                    "end": {
-                        "offset": 1242,
-                        "col": 5,
-                        "tokLen": 10,
-                        "includedFrom": {
-                            "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                    "range": {
+                        "begin": {
+                            "offset": 1242,
+                            "col": 5,
+                            "tokLen": 10,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
+                        },
+                        "end": {
+                            "offset": 1242,
+                            "col": 5,
+                            "tokLen": 10,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
                         }
+                    },
+                    "name": "ga_victory",
+                    "type": {
+                        "qualType": "int"
                     }
                 },
-                "name": "ga_victory",
-                "type": {
-                    "qualType": "int"
-                }
-            },
-            {
-                "id": "0x55563c8da9d0",
-                "kind": "EnumConstantDecl",
-                "loc": {
-                    "offset": 1258,
-                    "line": 63,
-                    "col": 5,
-                    "tokLen": 12,
-                    "includedFrom": {
-                        "file": "external/doom/linuxdoom-1.10/st_stuff.h"
-                    }
-                },
-                "range": {
-                    "begin": {
+                {
+                    "id": "0x55563c8da9d0",
+                    "kind": "EnumConstantDecl",
+                    "loc": {
                         "offset": 1258,
+                        "line": 63,
                         "col": 5,
                         "tokLen": 12,
                         "includedFrom": {
                             "file": "external/doom/linuxdoom-1.10/st_stuff.h"
                         }
                     },
-                    "end": {
-                        "offset": 1258,
-                        "col": 5,
-                        "tokLen": 12,
-                        "includedFrom": {
-                            "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                    "range": {
+                        "begin": {
+                            "offset": 1258,
+                            "col": 5,
+                            "tokLen": 12,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
+                        },
+                        "end": {
+                            "offset": 1258,
+                            "col": 5,
+                            "tokLen": 12,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
                         }
+                    },
+                    "name": "ga_worlddone",
+                    "type": {
+                        "qualType": "int"
                     }
                 },
-                "name": "ga_worlddone",
-                "type": {
-                    "qualType": "int"
-                }
-            },
-            {
-                "id": "0x55563c8daa28",
-                "kind": "EnumConstantDecl",
-                "loc": {
-                    "offset": 1276,
-                    "line": 64,
-                    "col": 5,
-                    "tokLen": 13,
-                    "includedFrom": {
-                        "file": "external/doom/linuxdoom-1.10/st_stuff.h"
-                    }
-                },
-                "range": {
-                    "begin": {
+                {
+                    "id": "0x55563c8daa28",
+                    "kind": "EnumConstantDecl",
+                    "loc": {
                         "offset": 1276,
+                        "line": 64,
                         "col": 5,
                         "tokLen": 13,
                         "includedFrom": {
                             "file": "external/doom/linuxdoom-1.10/st_stuff.h"
                         }
                     },
-                    "end": {
-                        "offset": 1276,
-                        "col": 5,
-                        "tokLen": 13,
-                        "includedFrom": {
-                            "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                    "range": {
+                        "begin": {
+                            "offset": 1276,
+                            "col": 5,
+                            "tokLen": 13,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
+                        },
+                        "end": {
+                            "offset": 1276,
+                            "col": 5,
+                            "tokLen": 13,
+                            "includedFrom": {
+                                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                            }
                         }
+                    },
+                    "name": "ga_screenshot",
+                    "type": {
+                        "qualType": "int"
                     }
-                },
-                "name": "ga_screenshot",
-                "type": {
-                    "qualType": "int"
                 }
-            }
-        ]
-    },
-    {
-        "id": "0x55563c8f5e10",
-        "kind": "TypedefDecl",
-        "loc": {
-            "offset": 1292,
-            "line": 65,
-            "col": 3,
-            "tokLen": 12,
-            "includedFrom": {
-                "file": "external/doom/linuxdoom-1.10/st_stuff.h"
-            }
+            ]
         },
-        "range": {
-            "begin": {
-                "offset": 1104,
-                "line": 53,
-                "col": 1,
-                "tokLen": 7,
-                "includedFrom": {
-                    "file": "external/doom/linuxdoom-1.10/st_stuff.h"
-                }
-            },
-            "end": {
+        {
+            "id": "0x55563c8f5e10",
+            "kind": "TypedefDecl",
+            "loc": {
                 "offset": 1292,
                 "line": 65,
                 "col": 3,
@@ -413,41 +402,61 @@
                 "includedFrom": {
                     "file": "external/doom/linuxdoom-1.10/st_stuff.h"
                 }
-            }
-        },
-        "isReferenced": true,
-        "name": "gameaction_t",
-        "type": {
-            "desugaredQualType": "gameaction_t",
-            "qualType": "enum gameaction_t"
-        },
-        "inner": [
-            {
-                "id": "0x55563c8daa80",
-                "kind": "ElaboratedType",
-                "type": {
-                    "qualType": "enum gameaction_t"
-                },
-                "ownedTagDecl": {
-                    "id": "0x55563c8da648",
-                    "kind": "EnumDecl",
-                    "name": ""
-                },
-                "inner": [
-                    {
-                        "id": "0x55563c8da6f0",
-                        "kind": "EnumType",
-                        "type": {
-                            "qualType": "gameaction_t"
-                        },
-                        "decl": {
-                            "id": "0x55563c8da648",
-                            "kind": "EnumDecl",
-                            "name": ""
-                        }
+            },
+            "range": {
+                "begin": {
+                    "offset": 1104,
+                    "line": 53,
+                    "col": 1,
+                    "tokLen": 7,
+                    "includedFrom": {
+                        "file": "external/doom/linuxdoom-1.10/st_stuff.h"
                     }
-                ]
-            }
-        ]
-    }
-]
+                },
+                "end": {
+                    "offset": 1292,
+                    "line": 65,
+                    "col": 3,
+                    "tokLen": 12,
+                    "includedFrom": {
+                        "file": "external/doom/linuxdoom-1.10/st_stuff.h"
+                    }
+                }
+            },
+            "isReferenced": true,
+            "name": "gameaction_t",
+            "type": {
+                "desugaredQualType": "gameaction_t",
+                "qualType": "enum gameaction_t"
+            },
+            "inner": [
+                {
+                    "id": "0x55563c8daa80",
+                    "kind": "ElaboratedType",
+                    "type": {
+                        "qualType": "enum gameaction_t"
+                    },
+                    "ownedTagDecl": {
+                        "id": "0x55563c8da648",
+                        "kind": "EnumDecl",
+                        "name": ""
+                    },
+                    "inner": [
+                        {
+                            "id": "0x55563c8da6f0",
+                            "kind": "EnumType",
+                            "type": {
+                                "qualType": "gameaction_t"
+                            },
+                            "decl": {
+                                "id": "0x55563c8da648",
+                                "kind": "EnumDecl",
+                                "name": ""
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

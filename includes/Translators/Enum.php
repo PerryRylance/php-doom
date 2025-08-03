@@ -2,20 +2,15 @@
 
 namespace PerryRylance\PhpDoom\Translators;
 
-use PerryRylance\PhpDoom\AstBatchTransformer;
 use PerryRylance\PhpDoom\Clang;
 use PerryRylance\PhpDoom\Exceptions\TranslationException;
-use Remorhaz\JSON\Data\Value\DecodedJson\NodeArrayValue;
 use Remorhaz\JSON\Data\Value\DecodedJson\NodeObjectValue;
-use Remorhaz\JSON\Path\Processor\Processor;
-use Remorhaz\JSON\Path\Query\QueryFactory;
 
 class Enum extends Translator
 {
     private array $declared = [];
 
-    // TODO: Really should only be a NodeObjectValue, but some arrays are used in tests. This is not a Clang pattern - Clang puts all child nodes in "inner", probs should copy this pattern in the test data
-    public function translate(NodeObjectValue | NodeArrayValue $document, string $path): string
+    public function translate(NodeObjectValue $document, string $path): string
     {
         $this->assertKind(Clang::ENUM_DECL, $document, $path);
 

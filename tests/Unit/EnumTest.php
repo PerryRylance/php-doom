@@ -8,7 +8,7 @@ use Tests\TranslationTestCase;
 
 class EnumTest extends TranslationTestCase
 {
-    protected function assertPureEnum(string $jsonFile, array $items, ?string $path = '$'): void
+    protected function assertPureEnum(string $jsonFile, array $items, ?string $path = '$.inner[0]'): void
     {
         $this->evaluateTranslation($jsonFile, new Enum, $path);
 
@@ -21,7 +21,7 @@ class EnumTest extends TranslationTestCase
         }
     }
 
-    protected function assertBackedEnum(string $jsonFile, array $items, ?string $path = '$'): void
+    protected function assertBackedEnum(string $jsonFile, array $items, ?string $path = '$.inner[0]'): void
     {
         $this->evaluateTranslation($jsonFile, new Enum, $path);
 
@@ -73,8 +73,7 @@ class EnumTest extends TranslationTestCase
                 'ga_victory',
                 'ga_worlddone',
                 'ga_screenshot'
-            ],
-            '$[0]'
+            ]
         );
     }
 
@@ -94,8 +93,7 @@ class EnumTest extends TranslationTestCase
                 'BTS_SAVEGAME' => 2,
                 'BTS_SAVEMASK' => (4 + 8 + 16),
                 'BTS_SAVESHIFT' => 2
-            ],
-            '$[0]'
+            ]
         );
     }
 }

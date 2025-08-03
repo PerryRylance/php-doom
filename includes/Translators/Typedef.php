@@ -6,12 +6,11 @@ use PerryRylance\PhpDoom\Clang;
 use PerryRylance\PhpDoom\Exceptions\TranslationException;
 use PhpParser\BuilderFactory;
 use PhpParser\PrettyPrinter\Standard;
-use Remorhaz\JSON\Data\Value\DecodedJson\NodeArrayValue;
 use Remorhaz\JSON\Data\Value\DecodedJson\NodeObjectValue;
 
 class Typedef extends Translator
 {
-    public function translate(NodeObjectValue | NodeArrayValue $document, string $path): string
+    public function translate(NodeObjectValue $document, string $path): string
     {
         $this->assertKind(Clang::TYPEDEF_DECL, $document, $path);
 
