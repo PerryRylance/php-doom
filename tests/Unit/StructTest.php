@@ -2,18 +2,18 @@
 
 namespace Tests\Unit;
 
-use PerryRylance\PhpDoom\Translators\Typedef;
+use PerryRylance\PhpDoom\Translators\Struct;
 use ReflectionClass;
 use ReflectionProperty;
 use Tests\TranslationTestCase;
 
-class TypedefTest extends TranslationTestCase
+class StructTest extends TranslationTestCase
 {
     public function testFlatStruct(): void
     {
         $class = 'fpoint_t';
 
-        $this->evaluateTranslation('./tests/Fixtures/typedef-struct-flat.json', new Typedef, '$.inner[1]');
+        $this->evaluateTranslation('./tests/Fixtures/typedef-struct-flat.json', new Struct, '$.inner[1]');
 
         $this->assertTrue(class_exists($class));
 

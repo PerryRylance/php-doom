@@ -8,7 +8,7 @@ use PhpParser\BuilderFactory;
 use PhpParser\PrettyPrinter\Standard;
 use Remorhaz\JSON\Data\Value\DecodedJson\NodeObjectValue;
 
-class Typedef extends Translator
+class Struct extends Translator
 {
     public function translate(NodeObjectValue $document, string $path): string
     {
