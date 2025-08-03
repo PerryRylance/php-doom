@@ -3,36 +3,70 @@
 namespace Tests\Unit;
 
 use PerryRylance\PhpDoom\Translators\Struct;
+use PHPUnit\Framework\Attributes\Depends;
 use ReflectionClass;
 use ReflectionProperty;
 use Tests\TranslationTestCase;
 
 class StructTest extends TranslationTestCase
 {
+    private function assertClassExists(string $name): void
+    {
+        $this->assertTrue(class_exists($name));
+    }
+
+    private function assertMappedReflectionPropertiesEquals(array $expected, string $class, string $method): void
+    {
+        $properties = (new ReflectionClass($class))->getProperties();
+        $values = array_map(fn(ReflectionProperty $property) => $property->{$method}(), $properties);
+
+        $this->assertEquals($expected, $values);
+    }
+
+    private function assertPropertyNames(array $expected, string $class): void
+    {
+        $this->assertMappedReflectionPropertiesEquals($expected, $class, 'getName');
+    }
+
+    private function assertPropertyTypes(array $expected, string $class): void
+    {
+        $this->assertMappedReflectionPropertiesEquals($expected, $class, 'getType');
+    }
+
+    private function assertAllPropertiesPublic(string $class): void
+    {
+        $properties = (new ReflectionClass($class))->getProperties();
+
+        foreach($properties as $property)
+            $this->assertTrue($property->isPublic());
+    }
+
     public function testFlatStruct(): void
     {
         $class = 'fpoint_t';
 
         $this->evaluateTranslation('./tests/Fixtures/typedef-struct-flat.json', new Struct, '$.inner[1]');
 
-        $this->assertTrue(class_exists($class));
+        $this->assertClassExists($class);
 
-        $properties = (new ReflectionClass($class))->getProperties();
+        $this->assertPropertyNames(['x', 'y'], $class);
+        $this->assertPropertyTypes(['int', 'int'], $class);
 
-        $names = array_map(fn(ReflectionProperty $property) => $property->getName(), $properties);
-
-        $this->assertEquals(['x', 'y'], $names);
-
-        $types = array_map(fn(ReflectionProperty $property) => $property->getType(), $properties);
-
-        $this->assertEquals(['int', 'int'], $types);
-
-        foreach($properties as $property)
-            $this->assertTrue($property->isPublic());
+        $this->assertAllPropertiesPublic($class);
     }
 
-    public function assertNestedStruct(): void
+    #[Depends('testFlatStruct')]
+    public function testNestedStruct(): void
     {
-        $this->fail('Not yet implemented');
+        $class = 'fline_t';
+
+        $this->evaluateTranslation('./tests/Fixtures/typedef-struct-nested.json', new Struct, '$.inner[3]');
+
+        $this->assertClassExists($class);
+
+        $this->assertPropertyNames(['a', 'b'], $class);
+        $this->assertPropertyTypes(['fpoint_t', 'fpoint_t'], $class);
+
+        $this->assertAllPropertiesPublic($class);
     }
 }
