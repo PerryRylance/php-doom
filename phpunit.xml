@@ -9,6 +9,9 @@
 		 displayDetailsOnTestsThatTriggerWarnings="true"
 		 displayDetailsOnPhpunitDeprecations="true"
 >
+	<php>
+		<const name="PHPDOOM_TEST_SUITE_RUNNING" value="true"/>
+	</php>
 	<testsuites>
 		<testsuite name="Unit">
 			<directory>tests/Unit</directory>

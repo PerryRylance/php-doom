@@ -6,7 +6,7 @@ class Log
 {
     public static function info(string $message): void
     {
-        if (class_exists(\PHPUnit\Framework\TestCase::class))
+        if(defined('PHPDOOM_TEST_SUITE_RUNNING'))
             return;
 
         echo $message . PHP_EOL;

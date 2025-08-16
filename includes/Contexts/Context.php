@@ -15,8 +15,12 @@ abstract class Context
     public function __construct(
         private Scanner $scanner,
         private string $destination,
-        private string $source = 'build/ast/*.ast.json'
-    ) {}
+        private ?string $source = null
+    )
+    {
+        if($source === null)
+            $this->source = 'build/ast/*.ast.json';
+    }
 
     final protected function log(string $message): void
     {
