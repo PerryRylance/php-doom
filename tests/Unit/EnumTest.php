@@ -2,13 +2,19 @@
 
 namespace Tests\Unit;
 
+use PerryRylance\PhpDoom\Scanners\Enum as EnumScanner;
 use PerryRylance\PhpDoom\Translators\Enum;
 use Tests\TestCase;
 use Tests\TranslationTestCase;
 
 class EnumTest extends TranslationTestCase
 {
-    protected function assertPureEnum(string $jsonFile, array $items, ?string $path = '$.inner[0]'): void
+    private function assertDefined(string $name): void
+    {
+        $this->assertTrue(defined($name));
+    }
+
+    private function assertPureEnum(string $jsonFile, array $items, ?string $path = '$.inner[0]'): void
     {
         $this->evaluateTranslation($jsonFile, new Enum, $path);
 
@@ -21,7 +27,7 @@ class EnumTest extends TranslationTestCase
         }
     }
 
-    protected function assertBackedEnum(string $jsonFile, array $items, ?string $path = '$.inner[0]'): void
+    private function assertBackedEnum(string $jsonFile, array $items, ?string $path = '$.inner[0]'): void
     {
         $this->evaluateTranslation($jsonFile, new Enum, $path);
 
@@ -94,6 +100,15 @@ class EnumTest extends TranslationTestCase
                 'BTS_SAVEMASK' => (4 + 8 + 16),
                 'BTS_SAVESHIFT' => 2
             ]
+        );
+    }
+
+    public function testScanner(): void
+    {
+        $this->assertExclusivelyScansPath(
+            "$['inner'][0]",
+            new EnumScanner,
+            './tests/Fixtures/typedef-enum.json'
         );
     }
 }

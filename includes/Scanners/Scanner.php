@@ -2,9 +2,7 @@
 
 namespace PerryRylance\PhpDoom\Scanners;
 
-use Remorhaz\JSON\Data\Path\Path;
 use Remorhaz\JSON\Path\Query\QueryFactory;
-use Remorhaz\JSON\Data\Value\DecodedJson;
 use Remorhaz\JSON\Data\Value\DecodedJson\NodeObjectValue;
 use Remorhaz\JSON\Path\Processor\PathEncoder;
 use Remorhaz\JSON\Path\Processor\Processor;
@@ -16,9 +14,6 @@ abstract class Scanner
     protected function whereKind(string $kind): string
     {
         return "$.inner[?(@.kind == '$kind')]";
-
-        // NB: Recursive, hangs
-        // return "$..[?(@.kind == '$kind')]";
     }
 
     public function paths(NodeObjectValue $document): array

@@ -2,7 +2,8 @@
 
 namespace Tests\Unit;
 
-use PerryRylance\PhpDoom\Translators\Struct;
+use PerryRylance\PhpDoom\Scanners\Struct as StructScanner;
+use PerryRylance\PhpDoom\Translators\Struct as StructTranslator;
 use PHPUnit\Framework\Attributes\Depends;
 use ReflectionClass;
 use ReflectionProperty;
@@ -45,7 +46,7 @@ class StructTest extends TranslationTestCase
     {
         $class = 'fpoint_t';
 
-        $this->evaluateTranslation('./tests/Fixtures/typedef-struct-flat.json', new Struct, '$.inner[1]');
+        $this->evaluateTranslation('./tests/Fixtures/typedef-struct-flat.json', new StructTranslator, '$.inner[1]');
 
         $this->assertClassExists($class);
 
@@ -60,7 +61,7 @@ class StructTest extends TranslationTestCase
     {
         $class = 'fline_t';
 
-        $this->evaluateTranslation('./tests/Fixtures/typedef-struct-nested.json', new Struct, '$.inner[3]');
+        $this->evaluateTranslation('./tests/Fixtures/typedef-struct-nested.json', new StructTranslator, '$.inner[3]');
 
         $this->assertClassExists($class);
 
@@ -68,5 +69,19 @@ class StructTest extends TranslationTestCase
         $this->assertPropertyTypes(['fpoint_t', 'fpoint_t'], $class);
 
         $this->assertAllPropertiesPublic($class);
+    }
+
+    public function testScanner(): void
+    {
+        $this->assertExclusivelyScansPath(
+            "$['inner'][1]",
+            new StructScanner,
+            './tests/Fixtures/typedef-struct-flat.json'
+        );
+    }
+
+    public function testContextDependencyGraph(): void
+    {
+
     }
 }
