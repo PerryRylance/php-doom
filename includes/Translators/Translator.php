@@ -3,28 +3,15 @@
 namespace PerryRylance\PhpDoom\Translators;
 
 use PerryRylance\PhpDoom\Exceptions\TranslationException;
+use PerryRylance\PhpDoom\Traits\QueriesJsonDocument;
 use Remorhaz\JSON\Data\Value\DecodedJson\NodeObjectValue;
-use Remorhaz\JSON\Path\Processor\Processor;
-use Remorhaz\JSON\Path\Processor\Result\SelectResultInterface;
-use Remorhaz\JSON\Path\Query\QueryFactory;
+
 
 abstract class Translator
 {
-    private Processor $processor;
-    private QueryFactory $queryFactory;
-
-    public function __construct()
-    {
-        $this->processor = Processor::create();
-        $this->queryFactory = QueryFactory::create();
-    }
+    use QueriesJsonDocument;
 
     abstract public function translate(NodeObjectValue $document, string $path): string;
-
-    final protected function query(string $path, NodeObjectValue $document): SelectResultInterface
-    {
-        return $this->processor->select( $this->queryFactory->createQuery("$path"), $document );
-    }
 
     final protected function assertKind(string $expected, NodeObjectValue $document, string $path): void
     {

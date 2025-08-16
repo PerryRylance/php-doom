@@ -10,13 +10,12 @@ use PerryRylance\PhpDoom\Translators\Translator;
 
 abstract class Context
 {
-    const GLOB_PATTERN = 'build/ast/*.ast.json';
-
     private readonly array $pathsByFilename;
 
     public function __construct(
         private Scanner $scanner,
-        private string $destination
+        private string $destination,
+        private string $source = 'build/ast/*.ast.json'
     ) {}
 
     final protected function log(string $message): void
@@ -28,7 +27,7 @@ abstract class Context
     {
         $pathsByFilename = [];
 
-        foreach(glob(static::GLOB_PATTERN) as $filename)
+        foreach(glob($this->source) as $filename)
         {
             $this->log("Scanning $filename for paths of interest");
 
@@ -59,11 +58,10 @@ abstract class Context
     {
         $this->scan();
 
-        $destination = "build/php/{$this->destination}";
         $source = $this->transform();
 
-        $this->log("Writing $destination");
+        $this->log("Writing {$this->destination}");
 
-        file_put_contents($destination, $source);
+        file_put_contents($this->destination, $source);
     }
 }

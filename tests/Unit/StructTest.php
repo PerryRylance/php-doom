@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use PerryRylance\PhpDoom\Scanners\Struct as StructScanner;
 use PerryRylance\PhpDoom\Translators\Struct as StructTranslator;
+use PerryRylance\PhpDoom\Contexts\Struct as StructContext;
 use PHPUnit\Framework\Attributes\Depends;
 use ReflectionClass;
 use ReflectionProperty;
@@ -82,6 +83,27 @@ class StructTest extends TranslationTestCase
 
     public function testContextDependencyGraph(): void
     {
+        $destination = tempnam(sys_get_temp_dir(), 'temp');
 
+        $context = new StructContext(
+            $destination,
+            './tests/Fixtures/typedef-struct-nested-disordered.json'
+        );
+
+        $context->process();
+
+        $contents = file_get_contents($destination);
+
+        if(!preg_match('/^class fpoint_t\b/', $contents, $m, PREG_OFFSET_CAPTURE))
+            $this->fail('Failed to find fpoint_t declaration');
+
+        $fPointTOffset = $m[0][1];
+
+        if(!preg_match('/^class fline_t\b/', $contents, $m, PREG_OFFSET_CAPTURE))
+            $this->fail('Failed to find fline_t declaration');
+
+        $fLineTOffset = $m[0][1];
+
+        $this->assertTrue($fLineTOffset > $fPointTOffset);
     }
 }
