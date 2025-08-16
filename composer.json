@@ -17,7 +17,8 @@
     "require": {
         "pcrov/jsonreader": "^1.0",
         "remorhaz/php-json-path": "^0.8.1",
-        "nikic/php-parser": "^5.6"
+        "nikic/php-parser": "^5.6",
+        "marcj/topsort": "^2.0"
     },
     "require-dev": {
         "phpunit/phpunit": "^11"

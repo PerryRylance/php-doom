@@ -94,12 +94,12 @@ class StructTest extends TranslationTestCase
 
         $contents = file_get_contents($destination);
 
-        if(!preg_match('/^class fpoint_t\b/', $contents, $m, PREG_OFFSET_CAPTURE))
+        if(!preg_match('/^class fpoint_t$/m', $contents, $m, PREG_OFFSET_CAPTURE))
             $this->fail('Failed to find fpoint_t declaration');
 
         $fPointTOffset = $m[0][1];
 
-        if(!preg_match('/^class fline_t\b/', $contents, $m, PREG_OFFSET_CAPTURE))
+        if(!preg_match('/^class fline_t$/m', $contents, $m, PREG_OFFSET_CAPTURE))
             $this->fail('Failed to find fline_t declaration');
 
         $fLineTOffset = $m[0][1];

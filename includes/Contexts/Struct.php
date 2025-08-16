@@ -3,6 +3,7 @@
 namespace PerryRylance\PhpDoom\Contexts;
 
 use LogicException;
+use MJS\TopSort\Implementations\StringSort;
 use PerryRylance\PhpDoom\Exceptions\TransformException;
 use PerryRylance\PhpDoom\Scanners\Struct as StructScanner;
 use PerryRylance\PhpDoom\Traits\QueriesJsonDocument;
@@ -22,42 +23,59 @@ class Struct extends Context
         );
     }
 
+    private function getDependencies(object $obj, NodeObjectValue $node): array
+    {
+        $result = [];
+
+        $record = $this->queryWhereId($obj->inner[0]->ownedTagDecl->id, $node)->decode()[0];
+
+        foreach($record->inner as $field)
+        {
+            if(!property_exists($field->type, 'typeAliasDeclId'))
+                continue; // NB: Probably a simple type
+
+            $ref = $this->queryWhereId($field->type->typeAliasDeclId, $node)->decode()[0];
+
+            if(!preg_match('/^struct /', $ref->type->qualType))
+                throw new TransformException('Expected referenced declaration to be a struct');
+
+            if(array_search($field->type->qualType, $result) !== false)
+                continue; // NB: Already added
+
+            $result []= $field->type->qualType;
+        }
+
+        return $result;
+    }
+
     protected function transform(): string
     {
-        // $lines = ["<?php"];
-        // $translator = new StructTranslator();
+        $translator = new StructTranslator();
+        $sorter = new StringSort();
 
-        $dependenciesByIdentifier = [];
+        $translationsByIdentifier = [];
 
-        $this->forEachPath(function(string $path, NodeObjectValue $node) use (&$dependenciesByIdentifier) {
+        $this->forEachPath(function(string $path, NodeObjectValue $node) use (&$translationsByIdentifier, $translator, $sorter) {
 
             $obj = $this->query($path, $node)->decode()[0];
-            $record = $this->queryWhereId($obj->inner[0]->ownedTagDecl->id, $node)->decode()[0];
-
-            if(isset($dependenciesByIdentifier[$obj->name]))
+            
+            if(isset($translationsByIdentifier[$obj->name]))
                 throw new TransformException("Duplicate identifier {$obj->name}");
 
-            $dependenciesByIdentifier[$obj->name] = [];
+            $translationsByIdentifier[$obj->name] = $translator->translate($node, $path);
 
-            foreach($record->inner as $field)
-            {
-                if(!property_exists($field->type, 'typeAliasDeclId'))
-                    continue; // NB: Probably a simple type
-
-                $ref = $this->queryWhereId($field->type->typeAliasDeclId, $node)->decode()[0];
-
-                if(!preg_match('/^struct /', $ref->type->qualType))
-                    throw new TransformException('Expected referenced declaration to be a struct');
-
-                if(array_search($field->type->qualType, $dependenciesByIdentifier[$obj->name]) !== false)
-                    continue; // NB: Already added
-
-                $dependenciesByIdentifier[$obj->name] []= $field->type->qualType;
-            }
+            $sorter->add($obj->name, $this->getDependencies($obj, $node));
 
         });
 
-        return "";
+        $order = $sorter->sort();
+
+        $result = "<?php" . PHP_EOL . PHP_EOL;
+
+        foreach($order as $identifier)
+            $result .= $translationsByIdentifier[$identifier] . PHP_EOL . PHP_EOL;
+
+        return $result;
     }
 
 }
