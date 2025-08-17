@@ -29,7 +29,7 @@ abstract class Scanner
         $dir = $convert->kebabCase($name);
 
         $result = preg_replace('#build/ast#', "build/paths/$dir", $source);
-        $result = preg_replace('/\(ast\.)?.json$/', ".paths.json", $result);
+        $result = preg_replace('/(ast\.)?.json$/', ".paths.json", $result);
 
         return $result;
     }
