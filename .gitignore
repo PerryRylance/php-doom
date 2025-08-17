@@ -3,3 +3,4 @@ build/ast/*.json
 build/php/*.php
 !build/ast/.gitkeep
 !build/php/.gitkeep
+*.paths.json

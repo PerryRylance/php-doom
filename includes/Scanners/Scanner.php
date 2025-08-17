@@ -2,6 +2,7 @@
 
 namespace PerryRylance\PhpDoom\Scanners;
 
+use PerryRylance\PhpDoom\Traits\DeserializesJsonDocument;
 use Remorhaz\JSON\Path\Query\QueryFactory;
 use Remorhaz\JSON\Data\Value\DecodedJson\NodeObjectValue;
 use Remorhaz\JSON\Path\Processor\PathEncoder;
@@ -9,6 +10,8 @@ use Remorhaz\JSON\Path\Processor\Processor;
 
 abstract class Scanner
 {
+    use DeserializesJsonDocument;
+
     abstract protected function getQuery(): string;
 
     protected function whereKind(string $kind): string
@@ -16,14 +19,45 @@ abstract class Scanner
         return "$.inner[?(@.kind == '$kind')]";
     }
 
-    public function paths(NodeObjectValue $document): array
+    private function getCacheFilename(string $source): string
     {
+        return preg_replace('/\.json$/', '.paths.json', $source);
+    }
+
+    private function cache(string $source, array $paths): void
+    {
+        $filename = $this->getCacheFilename($source);
+
+        file_put_contents($filename, json_encode($paths));
+    }
+
+    private function getCache(string $source): ?array
+    {
+        $filename = $this->getCacheFilename($source);
+
+        if(!file_exists($filename))
+            return null;
+
+        return json_decode( file_get_contents($filename) );
+    }
+
+    public function paths(string $filename): array
+    {
+        if($cache = $this->getCache($filename))
+            return $cache;
+
+        $document = $this->createDocument($filename);
+
         $query = $this->getQuery();
         $processor = Processor::create();
 
         $results = $processor->select( QueryFactory::create()->createQuery($query), $document )->get();
         $encoder = new PathEncoder();
 
-        return array_map(fn(NodeObjectValue $obj) => $encoder->encodePath($obj->getPath()), $results);
+        $result = array_map(fn(NodeObjectValue $obj) => $encoder->encodePath($obj->getPath()), $results);
+
+        $this->cache($filename, $result);
+
+        return $result;
     }
 }

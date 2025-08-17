@@ -5,6 +5,7 @@ namespace PerryRylance\PhpDoom\Contexts;
 use LogicException;
 use MJS\TopSort\Implementations\StringSort;
 use PerryRylance\PhpDoom\Exceptions\TransformException;
+use PerryRylance\PhpDoom\Log;
 use PerryRylance\PhpDoom\Scanners\Struct as StructScanner;
 use PerryRylance\PhpDoom\Traits\QueriesJsonDocument;
 use PerryRylance\PhpDoom\Translators\Struct as StructTranslator;
@@ -62,11 +63,17 @@ class Struct extends Context
             if(isset($translationsByIdentifier[$obj->name]))
                 throw new TransformException("Duplicate identifier {$obj->name}");
 
+            $this->log("Translating {$obj->name}");
+
             $translationsByIdentifier[$obj->name] = $translator->translate($node, $path);
+
+            $this->log("Finding dependencies for {$obj->name}");
 
             $sorter->add($obj->name, $this->getDependencies($obj, $node));
 
         });
+
+        $this->log("Building dependency graph");
 
         $order = $sorter->sort();
 

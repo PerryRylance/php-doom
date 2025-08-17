@@ -35,9 +35,7 @@ abstract class Context
         {
             $this->log("Scanning $filename for paths of interest");
 
-            $document = AstDocument::create($filename);
-
-            $pathsByFilename[$filename] = $this->scanner->paths($document);
+            $pathsByFilename[$filename] = $this->scanner->paths($filename);
         }
 
         $this->pathsByFilename = $pathsByFilename;
