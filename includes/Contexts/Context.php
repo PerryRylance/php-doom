@@ -4,7 +4,11 @@ namespace PerryRylance\PhpDoom\Contexts;
 
 use InvalidArgumentException;
 use PerryRylance\PhpDoom\AstDocument;
+use PerryRylance\PhpDoom\Exceptions\ContextException;
+use PerryRylance\PhpDoom\Exceptions\TransformException;
+use PerryRylance\PhpDoom\Exceptions\TranslationException;
 use PerryRylance\PhpDoom\Log;
+use PerryRylance\PhpDoom\LogMessageType;
 use PerryRylance\PhpDoom\Scanners\Scanner;
 use PerryRylance\PhpDoom\Translators\Translator;
 
@@ -22,9 +26,25 @@ abstract class Context
             $this->source = 'build/ast/*.ast.json';
     }
 
-    final protected function log(string $message): void
+    final protected function log(string $message, LogMessageType $type = LogMessageType::INFO): void
     {
-        Log::info("\033[32m" . static::class . "\033[0m :- $message");
+        $prefix = "\033[90;40m" . static::class . "\033[0m :- ";
+
+        switch($type)
+        {
+            case LogMessageType::WARNING:
+                Log::info("$prefix\033[30;43m$message\033[0m");
+                break;
+            
+            case LogMessageType::ERROR:
+                Log::info("$prefix\033[97;41m$message\033[0m");
+                break;
+
+            default:
+                Log::info($prefix . $message);
+                break;
+        }
+
     }
 
     private function scan(): void
@@ -52,7 +72,13 @@ abstract class Context
             $document = AstDocument::create($filename);
 
             foreach($paths as $path)
-                $callback($path, $document);
+                try{
+                    $callback($path, $document);
+                }catch(TranslationException | TransformException $e) {
+                    // NB: Help pinpoint these for debugging
+                    $this->log(get_class($e) . " ($filename @ $path): " . $e->getMessage(), LogMessageType::ERROR);
+                    exit(1);
+                }
         }
     }
 
