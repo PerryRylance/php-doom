@@ -2,7 +2,9 @@
 
 namespace PerryRylance\PhpDoom\Scanners;
 
+use Ghostwriter\CaseConverter\CaseConverter;
 use PerryRylance\PhpDoom\Traits\DeserializesJsonDocument;
+use ReflectionClass;
 use Remorhaz\JSON\Path\Query\QueryFactory;
 use Remorhaz\JSON\Data\Value\DecodedJson\NodeObjectValue;
 use Remorhaz\JSON\Path\Processor\PathEncoder;
@@ -21,12 +23,25 @@ abstract class Scanner
 
     private function getCacheFilename(string $source): string
     {
-        return preg_replace('/\.json$/', '.paths.json', $source);
+        $reflect = new ReflectionClass($this);
+        $name = $reflect->getShortName();
+        $convert = CaseConverter::new();
+        $dir = $convert->kebabCase($name);
+
+        $result = preg_replace('#build/ast#', "build/paths/$dir", $source);
+        $result = preg_replace('/\(ast\.)?.json$/', ".paths.json", $result);
+
+        return $result;
     }
 
     private function cache(string $source, array $paths): void
     {
         $filename = $this->getCacheFilename($source);
+
+        $dir = dirname($filename);
+
+        if (!is_dir($dir))
+            mkdir($dir, 0777, true);
 
         file_put_contents($filename, json_encode($paths));
     }
