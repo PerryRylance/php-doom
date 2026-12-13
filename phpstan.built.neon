@@ -12,4 +12,25 @@ parameters:
     paths:
         - build/php
         - tests/Fixtures/wad/wadreport.php
+        - runtime/headless
+        - play.php
     tmpDir: build/.phpstan-built
+    # NB: The C that was translated has loops that run until a return, code after a call that never returns (I_Error), and
+    # conditions on constants and on enums. PHPStan sees these as it would in PHP, and is right that they are constant. They are
+    # in the program, not what the translator made of it, so they are not for the translator to change. Only these, only here.
+    ignoreErrors:
+        -
+            identifiers:
+                - while.alwaysTrue
+                - deadCode.unreachable
+                - if.alwaysTrue
+                - if.alwaysFalse
+                - smaller.alwaysTrue
+                - greater.alwaysFalse
+                - greater.invalid
+                - identical.alwaysTrue
+                - identical.alwaysFalse
+                - notEqual.alwaysTrue
+                - notEqual.alwaysFalse
+                - void.pure
+            path: build/php/c/*

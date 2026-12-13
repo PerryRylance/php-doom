@@ -27,8 +27,19 @@ sort($directories);
 if (!is_dir('build/php/c') && !mkdir('build/php/c', 0777, true))
     throw new TransformException("Couldn't make build/php/c");
 
+// NB: Files whose whole interface the platform layer provides (runtime/headless/), as the reference replaces them with reference/i_video.c
+// and i_sound.c, and i_net.c here because its single-player path is all the game uses and the rest is sockets. Their functions are not translated
+const REPLACED = ['i_video', 'i_sound', 'i_net'];
+
+// NB: Functions the runtime wraps, as the reference's linker does with --wrap (tracing): the wrapper is Doom\NAME, hand-written,
+// and the translated function is Doom\__real_NAME, which the wrapper calls
+const WRAPPED = ['G_Ticker', 'P_Random', 'M_Random'];
+
 $translated = 0;
 $total = 0;
+
+/** @var array<string, true> $static the PHP names of the functions that are private to their file */
+$static = [];
 
 /** @var array<string, list<string>> $failures reason => functions */
 $failures = [];
@@ -74,8 +85,22 @@ foreach ($directories as $directory)
 
         /** @var array<string, mixed> $json */
 
+        if (in_array($file, REPLACED, true))
+        {
+            $php = $environment->functionName($json);
+
+            if (function_exists("Doom\\$php"))
+            {
+                $provided++;
+                $phpNames[basename($path, '.json')] = $php;
+            }
+
+            // NB: What is not provided is private to a file that is replaced as a whole, or the closure check below finds it when a file calls it
+            continue;
+        }
+
         // NB: A function written by hand in runtime/ (the platform layer: what is done with files, sockets and windows) is used as it is
-        if (function_exists('Doom\\' . $environment->functionName($json)))
+        if (!in_array(basename($path, '.json'), WRAPPED, true) && function_exists('Doom\\' . $environment->functionName($json)))
         {
             $provided++;
             $phpNames[basename($path, '.json')] = $environment->functionName($json);
@@ -87,9 +112,22 @@ foreach ($directories as $directory)
         {
             /** @var array<string, mixed> $json */
             $translator = new FunctionTranslator($environment);
-            $functions []= $translator->translate($json, $file);
-            $defines []= $environment->functionName($json);
-            $phpNames[basename($path, '.json')] = $environment->functionName($json);
+            $source = $translator->translate($json, $file);
+            $php = $environment->functionName($json);
+
+            if ($php !== basename($path, '.json'))
+                $static[$php] = true;
+
+            $phpNames[basename($path, '.json')] = $php;
+
+            if (in_array($php, WRAPPED, true))
+            {
+                $source = preg_replace('/^function ' . preg_quote($php, '/') . '\(/m', "function __real_$php(", $source, 1) ?? $source;
+                $php = "__real_$php";
+            }
+
+            $functions []= $source;
+            $defines []= $php;
             $calls = array_merge($calls, $translator->calls());
             $pointerCalls = array_merge($pointerCalls, $translator->pointerCalls());
             $translated++;
@@ -114,8 +152,21 @@ foreach ($directories as $directory)
     ];
 }
 
-// NB: A file is only written if what it calls exists: translated in a file that is itself written, or provided by hand in runtime/.
-// Taking one file away can leave another calling it, so this goes on until nothing changes
+// NB: A file is only written if what it calls exists: translated in another file that is itself written, or provided by hand in runtime/.
+// Taking one file away can leave another calling it, so this goes on until nothing changes. A call into a file that was itself taken
+// away is a consequence, not a cause, and is reported as waiting; what it calls that nobody has is the cause
+$definedIn = [];
+
+foreach ($files as $file => $entry)
+    foreach ($entry['defines'] as $name)
+        $definedIn[$name] = $file;
+
+/** @var array<string, string> $waiting file => the file it waits on */
+$waiting = [];
+
+// NB: PHP's own constructs, which the translated code uses as C's functions
+const BUILTIN = ['exit'];
+
 do
 {
     $changed = false;
@@ -126,16 +177,27 @@ do
             $available[$name] = true;
 
     foreach ($files as $file => $entry)
-        foreach ($entry['calls'] as $name)
-            // NB: The ptrcall_ helpers are written below, with the function table
-            if (!str_starts_with($name, 'ptrcall_') && !isset($available[$name]) && !function_exists("Doom\\$name"))
-            {
-                $failures["calls $name, which is not translated or provided"] []= $file;
-                unset($files[$file]);
-                $changed = true;
+    {
+        $missing = [];
 
-                break;
-            }
+        foreach ($entry['calls'] as $name)
+            if (!str_starts_with($name, 'ptrcall_') && !in_array($name, BUILTIN, true) && !isset($available[$name]) && !function_exists("Doom\\$name"))
+                $missing []= $name;
+
+        if ($missing === [])
+            continue;
+
+        foreach ($missing as $name)
+        {
+            if (isset($definedIn[$name]))
+                $waiting[$file] = $definedIn[$name];
+            else
+                $failures["calls $name, which is not translated or provided"] []= $file;
+        }
+
+        unset($files[$file]);
+        $changed = true;
+    }
 }
 while ($changed);
 
@@ -164,7 +226,7 @@ if ($wanted === [])
         if (isset($available[$php]) || function_exists("Doom\\$php"))
             $exists[$name] = $php;
 
-    $source = (new FunctionTableWriter())->source(new FunctionTable($everyFunction), $exists, $pointerCalls, "// Generated by translate.php. Do not edit. Load it after the translated files: the table is filled when it is loaded.\n\n");
+    $source = (new FunctionTableWriter())->source(new FunctionTable($everyFunction), $exists, $pointerCalls, array_keys($static), "// Generated by translate.php. Do not edit. Load it after the translated files: the table is filled when it is loaded.\n\n");
 
     if (file_put_contents('build/php/Functions.php', $source) === false)
         throw new TransformException("Couldn't write build/php/Functions.php");
@@ -173,6 +235,13 @@ if ($wanted === [])
 }
 
 Log::info("Translated $translated of $total functions ($provided provided by hand); wrote $written files to build/php/c");
+
+if ($waiting !== [])
+{
+    ksort($waiting);
+
+    Log::info(sprintf('%d files are waiting on others: %s', count($waiting), implode(', ', array_keys($waiting))));
+}
 
 uasort($failures, fn(array $a, array $b) => count($b) <=> count($a));
 

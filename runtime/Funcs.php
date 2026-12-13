@@ -10,4 +10,10 @@ final class Funcs
 {
     /** @var array<int, \Closure> */
     public static array $table = [];
+
+    /** @var array<string, int> a function's name in C => its index in the table */
+    public static array $index = [];
+
+    /** @var array<string, true> the PHP names of functions that are private to their file */
+    public static array $static = [];
 }

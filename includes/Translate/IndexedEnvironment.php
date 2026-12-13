@@ -173,7 +173,7 @@ final class IndexedEnvironment implements Environment
 
             try
             {
-                $specs[strtolower($global['constant'])] = self::spec(CType::parse($variable->type, $this->types));
+                $specs[strtolower($global['constant'])] = $this->spec(CType::parse($variable->type, $this->types));
             }
             catch (TransformException)
             {
@@ -185,15 +185,67 @@ final class IndexedEnvironment implements Environment
         return $specs;
     }
 
-    private static function spec(CType $type): string
+    private function spec(CType $type): string
     {
         return match (true)
         {
             $type->isIntLike() => 'int',
             $type->isFloat() => 'float',
-            $type->kind === TypeKind::Array && $type->element !== null => 'list:' . self::spec($type->element),
+            $type->kind === TypeKind::Array && $type->element !== null => 'list:' . $this->spec($type->element),
+            $type->kind === TypeKind::Record => $this->recordSpec($type),
             default => 'mixed'
         };
+    }
+
+    /**
+     * A struct held as a plain array is its fields by name: `rec:` and a JSON object of the specs of the fields.
+     */
+    private function recordSpec(CType $type): string
+    {
+        try
+        {
+            $layout = $this->sizes->layoutOf($type);
+
+            if ($layout->isUnion)
+                return 'mixed';
+
+            $fields = [];
+
+            foreach ($layout->fields as $field)
+                $fields[$field->name] = $this->fieldSpec($field->type);
+
+            return 'rec:' . json_encode($fields, JSON_THROW_ON_ERROR);
+        }
+        catch (TransformException)
+        {
+            return 'mixed';
+        }
+    }
+
+    private function fieldSpec(\PerryRylance\PhpDoom\Layout\FieldType $type): string
+    {
+        return match (true)
+        {
+            $type instanceof \PerryRylance\PhpDoom\Layout\IntegerType, $type instanceof \PerryRylance\PhpDoom\Layout\PointerType => 'int',
+            $type instanceof \PerryRylance\PhpDoom\Layout\ArrayType => 'list:' . $this->fieldSpec($type->element),
+            $type instanceof \PerryRylance\PhpDoom\Layout\RecordType => $this->recordSpecOf($type->id),
+            default => 'mixed'
+        };
+    }
+
+    private function recordSpecOf(string $id): string
+    {
+        $layout = $this->sizes->layouts()->get($id);
+
+        if ($layout->isUnion)
+            return 'mixed';
+
+        $fields = [];
+
+        foreach ($layout->fields as $field)
+            $fields[$field->name] = $this->fieldSpec($field->type);
+
+        return 'rec:' . json_encode($fields, JSON_THROW_ON_ERROR);
     }
 
     public function types(): TypeContext

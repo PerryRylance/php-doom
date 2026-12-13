@@ -19,4 +19,6 @@ parameters:
     excludePaths:
         # NB: Needs the generated code, so phpstan.built.neon analyses it
         - tests/Fixtures/wad/wadreport.php
+        - runtime/headless
+        - play.php
     tmpDir: build/.phpstan

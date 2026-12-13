@@ -8,7 +8,12 @@
             "runtime/arithmetic.php",
             "runtime/libc.php",
             "runtime/memory.php",
-            "runtime/platform.php"
+            "runtime/platform.php",
+            "runtime/headless/video.php",
+            "runtime/headless/sound.php",
+            "runtime/headless/system.php",
+            "runtime/headless/net.php",
+            "runtime/headless/trace.php"
         ]
     },
     "autoload-dev": {
@@ -32,10 +37,12 @@
         "enums": "php enums.php",
         "emit": "php emit.php",
         "translate": "php translate.php",
+        "play": "php -d memory_limit=2G play.php",
         "reference": "bash scripts/build-reference.sh",
         "compare": "php compare-traces.php",
         "reference:verify": "bash scripts/verify-reference.sh",
         "verify:wad": "./vendor/bin/phpunit tests/Unit/Translate/WadTest.php",
+        "verify:port": "bash scripts/verify-port.sh",
         "build": [
             "@reduce",
             "@index",

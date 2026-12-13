@@ -67,9 +67,13 @@ final class FunctionTranslator
 
     private Sizes $sizes;
 
+    /** @var bool whether a 16 or 32-bit access that isn't known to be loose asserts that it is aligned (PHPDOOM_CHECK_ALIGN, for finding where it isn't) */
+    private bool $checkAlignment;
+
     public function __construct(private Environment $environment)
     {
         $this->sizes = $environment->sizes();
+        $this->checkAlignment = (getenv('PHPDOOM_CHECK_ALIGN') ?: '') !== '';
     }
 
     /**
@@ -1099,13 +1103,13 @@ final class FunctionTranslator
         if ($place->address === null)
             return new Expr($place->place(), $place->type);
 
-        return $this->memoryRead($place->address, $place->type);
+        return $this->memoryRead($place->address, $place->type, $place->loose);
     }
 
     /**
      * A value read from emulated memory.
      */
-    private function memoryRead(Expr $address, CType $type): Expr
+    private function memoryRead(Expr $address, CType $type, bool $loose = false): Expr
     {
         $this->usesMemory = true;
 
@@ -1115,6 +1119,11 @@ final class FunctionTranslator
         $width = $type->isPointer() ? 32 : $type->bits;
         $signed = $type->isInteger() && $type->signed;
         $a = $address->code;
+
+        if ($loose && $width > 8)
+            return new Expr('ua_read' . $width . ($signed ? 's' : 'u') . "($a)", $type);
+
+        $a = $this->aligned($a, $width);
 
         if ($width === 32)
             return new Expr($signed ? Access::read32s($a) : Access::read32u($a), $type);
@@ -1139,6 +1148,14 @@ final class FunctionTranslator
     }
 
     /**
+     * The address, asserted to be aligned for the width if the translation was asked to (see $checkAlignment).
+     */
+    private function aligned(string $address, int $width): string
+    {
+        return $this->checkAlignment && $width > 8 ? 'align' . intdiv($width, 8) . "($address)" : $address;
+    }
+
+    /**
      * @return list<string> statements
      */
     private function memoryWrite(Lvalue $place, Expr $value): array
@@ -1154,11 +1171,14 @@ final class FunctionTranslator
         $width = $type->isPointer() ? 32 : $type->bits;
         $v = $value->value();
 
+        if ($place->loose && $width > 8)
+            return ["ua_write$width({$address->code}, $v);"];
+
         if ($width === 32)
-            return [Access::write32($address->code, $v)];
+            return [Access::write32($this->aligned($address->code, 32), $v)];
 
         $lines = [];
-        $a = $address->code;
+        $a = $this->aligned($address->code, $width);
 
         if (preg_match('/^(\$[A-Za-z_][A-Za-z0-9_]*|\d+)$/', $a) !== 1)
         {
@@ -1192,16 +1212,19 @@ final class FunctionTranslator
         $width = $type->isPointer() ? 32 : $type->bits;
         $unsigned = CType::int($width, false);
 
+        if ($place->loose && $width > 8)
+            return Arithmetic::convert(new Expr("ua_store$width({$address->value()}, {$value->value()})", $unsigned), $type);
+
         // NB: The value of the assignment is the stored value converted to the type, which for 32 bits is the expression itself
         if ($width === 32)
         {
-            $code = Access::write32($address->code, $value->value());
+            $code = Access::write32($this->aligned($address->code, 32), $value->value());
             $stored = '(' . substr($code, 0, -1) . ')';
 
             return Arithmetic::convert(new Expr($type->isPointer() || !$type->signed ? "($stored & 0xFFFFFFFF)" : $stored, $type->isPointer() ? $unsigned : $type), $type);
         }
 
-        return Arithmetic::convert(new Expr("store$width({$address->value()}, {$value->value()})", $unsigned), $type);
+        return Arithmetic::convert(new Expr("store$width({$this->aligned($address->value(), $width)}, {$value->value()})", $unsigned), $type);
     }
 
     // ---------------------------------------------------------------- expressions
@@ -1378,7 +1401,7 @@ final class FunctionTranslator
                 // NB: *p is the memory at p, of the type p points to
                 $pointer = $this->expr($this->children($n)[0]);
 
-                return Lvalue::memory($pointer, CType::fromNode($this->node($n, 'type'), $types), !$this->hasSideEffects($this->children($n)[0]));
+                return Lvalue::memory($pointer, CType::fromNode($this->node($n, 'type'), $types), !$this->hasSideEffects($this->children($n)[0]), $this->widensBytes($this->children($n)[0]));
 
             case 'ArraySubscriptExpr':
                 return $this->subscript($n);
@@ -1459,7 +1482,31 @@ final class FunctionTranslator
 
         $pointer = $this->expr($base);
 
-        return Lvalue::memory($this->offset($pointer, $i, $this->sizes->sizeOf($element)), $element, $pure);
+        return Lvalue::memory($this->offset($pointer, $i, $this->sizes->sizeOf($element)), $element, $pure, $this->widensBytes($base));
+    }
+
+    /**
+     * Whether a pointer is made by casting a pointer to bytes (char, unsigned char) to a pointer to something wider. Data is
+     * only aligned for what it was made as, so `*(int *) name` on a string can read across a word boundary, which x86 allows and
+     * emulated memory (which is words) has to be told about. Only a cast says it: nothing else gets the slow form.
+     *
+     * @param array<string, mixed> $n a pointer expression
+     */
+    private function widensBytes(array $n): bool
+    {
+        while ($this->kind($n) === 'ParenExpr')
+            $n = $this->children($n)[0];
+
+        if (!in_array($this->kind($n), ['CStyleCastExpr', 'ImplicitCastExpr'], true) || !in_array($n['castKind'] ?? null, ['BitCast', 'NoOp'], true))
+            return false;
+
+        $types = $this->environment->types();
+        $to = CType::fromNode($this->node($n, 'type'), $types);
+        $from = CType::fromNode($this->node($this->children($n)[0], 'type'), $types);
+
+        return $to->isPointer() && $from->isPointer()
+            && $from->element !== null && $from->element->isInteger() && $from->element->bits === 8
+            && $to->element !== null && $to->element->kind !== TypeKind::Void && (!$to->element->isInteger() || $to->element->bits > 8);
     }
 
     /**
@@ -1482,7 +1529,7 @@ final class FunctionTranslator
             if ($unnamed)
                 $type = $this->sizes->fieldRecord($record, $name) ?? $type;
 
-            return Lvalue::memory($this->plus($pointer, $this->sizes->offsetOf($record, $name)), $type, !$this->hasSideEffects($base));
+            return Lvalue::memory($this->plus($pointer, $this->sizes->offsetOf($record, $name)), $type, !$this->hasSideEffects($base), $this->widensBytes($base));
         }
 
         $struct = $this->lvalue($base);
@@ -1685,7 +1732,7 @@ final class FunctionTranslator
 
             // NB: The address is worked out once, into a temporary, because it is used to read and to write
             $temporary = $simple ? $address->code : '$_i' . (++$this->temporaries);
-            $at = Lvalue::memory(new Expr($temporary, $address->type), $place->type, true);
+            $at = Lvalue::memory(new Expr($temporary, $address->type), $place->type, true, $place->loose);
             $stored = $this->assignedValue($n, $at, $this->incremented($n, $at));
             $assigned = $simple ? $stored->code : "[$temporary = {$address->code}, {$stored->code}][1]";
         }

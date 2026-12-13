@@ -81,7 +81,7 @@ final class Differential
                 if (is_string($function['name'] ?? null))
                     $names[$function['name']] = $function['name'];
 
-            $generated = (new FunctionTableWriter())->source($this->environment->functionTable(), $names, $translator->pointerCalls(), '', true);
+            $generated = (new FunctionTableWriter())->source($this->environment->functionTable(), $names, $translator->pointerCalls(), [], '', true);
             $source .= explode("namespace Doom;\n", $generated, 2)[1];
         }
 

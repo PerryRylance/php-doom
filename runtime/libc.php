@@ -184,14 +184,28 @@ const SEEK_SET = 0;
 const SEEK_CUR = 1;
 const SEEK_END = 2;
 
+const O_WRONLY = 1;
+const O_RDWR = 2;
+const O_CREAT = 64;
+const O_TRUNC = 512;
+
 /**
- * Opens a file for reading, and gives its descriptor (-1 if it can't be opened). Writing is not provided: a game that
- * writes files (a config, a savegame) is the platform layer's.
+ * Opens a file, and gives its descriptor (-1 if it can't be opened): for reading, or for writing with O_WRONLY or O_RDWR
+ * (created with O_CREAT, emptied with O_TRUNC).
  */
-function open(int $path, int $flags): int
+function open(int $path, int $flags, int $mode = 0): int
 {
     $name = Machine::$memory->readCString($path);
-    $stream = is_file($name) ? @\fopen($name, 'rb') : false;
+    $write = ($flags & 3) !== 0;
+
+    if (!$write)
+        $mode = 'rb';
+    else if (($flags & O_TRUNC) !== 0 || (!is_file($name) && ($flags & O_CREAT) !== 0))
+        $mode = ($flags & 3) === O_RDWR ? 'w+b' : 'wb';
+    else
+        $mode = 'r+b';
+
+    $stream = ($write || is_file($name)) ? @\fopen($name, $mode) : false;
 
     if ($stream === false)
         return -1;
@@ -232,14 +246,69 @@ function read(int $fd, int $buffer, int $n): int
     return strlen_php($bytes);
 }
 
+function write(int $fd, int $buffer, int $n): int
+{
+    if ($n < 0)
+        return -1;
+
+    $bytes = $n === 0 ? '' : Machine::$memory->readBytes($buffer, $n);
+
+    if ($fd === 1)
+        print_out($bytes);
+    else if ($fd === 2)
+        \fwrite(STDERR, $bytes);
+    else
+    {
+        $stream = Machine::$files[$fd] ?? null;
+
+        if ($stream === null)
+            return -1;
+
+        \fwrite($stream, $bytes);
+    }
+
+    return $n;
+}
+
+function access(int $path, int $mode): int
+{
+    return is_readable(Machine::$memory->readCString($path)) ? 0 : -1;
+}
+
+function getchar(): int
+{
+    return -1;
+}
+
+function getenv(int $name): int
+{
+    $value = \getenv(Machine::$memory->readCString($name));
+
+    return \is_string($value) ? Machine::cstring($value) : 0;
+}
+
+function fseek(int $file, int $offset, int $whence): int
+{
+    $stream = Machine::$streams[$file] ?? null;
+
+    return $stream === null ? -1 : \fseek($stream, $offset, $whence);
+}
+
+function ftell(int $file): int
+{
+    $stream = Machine::$streams[$file] ?? null;
+
+    return $stream === null ? -1 : (int) \ftell($stream);
+}
+
 function lseek(int $fd, int $offset, int $whence): int
 {
     $stream = Machine::$files[$fd] ?? null;
 
-    if ($stream === null || fseek($stream, $offset, $whence) !== 0)
+    if ($stream === null || \fseek($stream, $offset, $whence) !== 0)
         return -1;
 
-    return (int) ftell($stream);
+    return (int) \ftell($stream);
 }
 
 /**
@@ -300,6 +369,16 @@ function format(int $format, array $arguments): string
             's' => $m[3] !== '' ? substr(Machine::$memory->readCString((int) $value), 0, (int) $m[3]) : Machine::$memory->readCString((int) $value),
             default => ''
         };
+
+        // NB: For an integer the precision is the fewest digits: `%.3d` of 33 is 033
+        if ($m[3] !== '' && in_array($m[5], ['d', 'i', 'u', 'o', 'x', 'X'], true))
+        {
+            $negative = $text !== '' && $text[0] === '-';
+            $digits = $negative ? substr($text, 1) : $text;
+
+            $text = ($negative ? '-' : '') . str_pad($digits, (int) $m[3], '0', STR_PAD_LEFT);
+            $pad = ' ';
+        }
 
         if (str_contains($flags, '+') && ($m[5] === 'd' || $m[5] === 'i') && (int) $value >= 0)
             $text = "+$text";
@@ -444,4 +523,204 @@ function atoi(int $s): int
     preg_match('/^\s*([-+]?\d+)/', Machine::$memory->readCString($s), $m);
 
     return isset($m[1]) ? (((int) $m[1]) << 32) >> 32 : 0;
+}
+
+function strcat(int $to, int $from): int
+{
+    Machine::$memory->writeBytes($to + Machine::$memory->strlen($to), Machine::$memory->readCString($from) . "\0");
+
+    return $to;
+}
+
+/**
+ * Doom waits for the vertical blank (I_WaitVBL) by sleeping, and the clock here is a counter that goes up when asked, not
+ * what is on the wall, so there is nothing to wait for.
+ */
+function usleep(int $microseconds): int
+{
+    return 0;
+}
+
+function setbuf(int $file, int $buffer): void
+{
+}
+
+function feof(int $file): int
+{
+    $stream = Machine::$streams[$file] ?? null;
+
+    return $stream === null || \feof($stream) ? 1 : 0;
+}
+
+function mkdir(int $path, int $mode): int
+{
+    $name = Machine::$memory->readCString($path);
+
+    return is_dir($name) || @\mkdir($name, 0777, true) ? 0 : -1;
+}
+
+// ---------------------------------------------------------------- scanf
+
+/**
+ * The part of scanf that a program like this uses: white space, literal characters, and %d %i %u %x %o %s %c and %[set] with
+ * a width, an `h` or `l`, written through the pointers that follow. Gives how many were assigned (-1 if the input ended before
+ * the first conversion) and how much of the input was used.
+ *
+ * @param list<int> $targets addresses in emulated memory
+ * @return array{int, int}
+ */
+function scan(string $input, string $format, array $targets): array
+{
+    $memory = Machine::$memory;
+    $at = 0;
+    $assigned = 0;
+    $next = 0;
+    $length = \strlen($input);
+    $skip = static function () use (&$at, $input, $length): void
+    {
+        while ($at < $length && \ctype_space($input[$at]))
+            $at++;
+    };
+
+    for ($f = 0, $n = \strlen($format); $f < $n; $f++)
+    {
+        $c = $format[$f];
+
+        if (\ctype_space($c))
+        {
+            $skip();
+
+            continue;
+        }
+
+        if ($c !== '%')
+        {
+            if ($at >= $length || $input[$at] !== $c)
+                return [$at >= $length && $assigned === 0 ? -1 : $assigned, $at];
+
+            $at++;
+
+            continue;
+        }
+
+        $f++;
+        $width = '';
+
+        while ($f < $n && \ctype_digit($format[$f]))
+            $width .= $format[$f++];
+
+        $max = $width === '' ? PHP_INT_MAX : (int) $width;
+        $short = false;
+
+        while ($f < $n && ($format[$f] === 'h' || $format[$f] === 'l'))
+            $short = $format[$f++] === 'h';
+
+        $kind = $format[$f] ?? '';
+
+        if ($kind === '%')
+        {
+            $skip();
+
+            if ($at >= $length || $input[$at] !== '%')
+                return [$assigned, $at];
+
+            $at++;
+
+            continue;
+        }
+
+        if ($kind !== 'c' && $kind !== '[')
+            $skip();
+
+        if ($at >= $length)
+            return [$assigned === 0 ? -1 : $assigned, $at];
+
+        $target = $targets[$next] ?? throw new RuntimeException('scanf has more conversions than pointers');
+        $text = '';
+
+        if ($kind === 's')
+        {
+            while ($at < $length && !\ctype_space($input[$at]) && \strlen($text) < $max)
+                $text .= $input[$at++];
+        }
+        else if ($kind === 'c')
+        {
+            $text = $input[$at++];
+        }
+        else if ($kind === '[')
+        {
+            $negate = ($format[$f + 1] ?? '') === '^';
+            $f += $negate ? 2 : 1;
+            $set = '';
+
+            // NB: A ] first in the set is a member of it
+            if (($format[$f] ?? '') === ']')
+                $set .= $format[$f++];
+
+            while ($f < $n && $format[$f] !== ']')
+                $set .= $format[$f++];
+
+            while ($at < $length && (\str_contains($set, $input[$at]) !== $negate) && \strlen($text) < $max)
+                $text .= $input[$at++];
+        }
+        else
+        {
+            $pattern = match ($kind)
+            {
+                'x', 'X' => '/^[-+]?(0[xX])?[0-9a-fA-F]+/',
+                'o' => '/^[-+]?[0-7]+/',
+                'i' => '/^[-+]?(0[xX][0-9a-fA-F]+|[0-9]+)/',
+                default => '/^[-+]?[0-9]+/'
+            };
+
+            if (\preg_match($pattern, \substr($input, $at, \min($max, $length - $at)), $m) !== 1)
+                return [$assigned, $at];
+
+            $at += \strlen($m[0]);
+            $value = match ($kind)
+            {
+                'x', 'X' => (int) \hexdec(\ltrim($m[0], '+')),
+                'o' => (int) \octdec(\ltrim($m[0], '+')),
+                'i' => \preg_match('/^[-+]?0[xX]/', $m[0]) === 1 ? (int) \hexdec($m[0]) : (\preg_match('/^[-+]?0[0-7]+$/', $m[0]) === 1 ? (int) \octdec($m[0]) : (int) $m[0]),
+                default => (int) $m[0]
+            };
+
+            if ($short)
+                $memory->write16($target, $value);
+            else
+                $memory->write32($target, $value);
+
+            $assigned++;
+            $next++;
+
+            continue;
+        }
+
+        if ($text === '' && $kind === '[')
+            return [$assigned, $at];
+
+        $memory->writeBytes($target, $kind === 'c' ? $text : $text . "\0");
+        $assigned++;
+        $next++;
+    }
+
+    return [$assigned, $at];
+}
+
+function sscanf(int $input, int $format, int ...$targets): int
+{
+    return scan(Machine::$memory->readCString($input), Machine::$memory->readCString($format), \array_values($targets))[0];
+}
+
+function fscanf(int $file, int $format, int ...$targets): int
+{
+    $stream = Machine::$streams[$file] ?? throw new RuntimeException("Scan from $file, which is not an open stream");
+    $start = (int) \ftell($stream);
+    $input = (string) \stream_get_contents($stream, 4096);
+    [$assigned, $used] = scan($input, Machine::$memory->readCString($format), \array_values($targets));
+
+    // NB: Only what was used is consumed
+    \fseek($stream, $start + $used);
+
+    return $assigned;
 }

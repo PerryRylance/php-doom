@@ -15,10 +15,11 @@ final class FunctionTableWriter
 {
     /**
      * @param array<string, string> $php the PHP name of each function by its name in the table, for those that exist
+     * @param list<string> $static the PHP names of functions private to their file (a tracer reports these as `?`, as the reference does)
      * @param bool $guarded declare each helper only if it isn't already (for tests that load more than one set)
      * @param array<string, array{string, string}> $calls helper name => [return, parameters] as letters: v void, i integer or pointer, f double
      */
-    public function source(FunctionTable $table, array $php, array $calls, string $header = '', bool $guarded = false): string
+    public function source(FunctionTable $table, array $php, array $calls, array $static = [], string $header = '', bool $guarded = false): string
     {
         $entries = ["        0 => static function (): never { throw new \\RuntimeException('A call through a NULL function pointer'); },"];
 
@@ -29,7 +30,12 @@ final class FunctionTableWriter
                 : '        ' . ($i + 1) . ' => static function (): never { throw new \\RuntimeException(' . var_export("$name is not translated yet", true) . '); },';
         }
 
-        $source = "<?php\n\n" . $header . "declare(strict_types=1);\n\nnamespace Doom;\n\nFuncs::\$table = [\n" . implode("\n", $entries) . "\n];\n";
+        $index = [];
+
+        foreach ($table->names() as $i => $name)
+            $index []= '    ' . var_export($name, true) . ' => ' . ($i + 1) . ',';
+
+        $source = "<?php\n\n" . $header . "declare(strict_types=1);\n\nnamespace Doom;\n\nFuncs::\$table = [\n" . implode("\n", $entries) . "\n];\n\nFuncs::\$index = [\n" . implode("\n", $index) . "\n];\n\nFuncs::\$static = " . var_export(array_fill_keys($static, true), true) . ";\n";
 
         ksort($calls);
 

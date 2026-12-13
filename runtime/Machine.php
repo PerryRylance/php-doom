@@ -30,6 +30,25 @@ final class Machine
 
     public static bool $echo = true;
 
+    /** @var array<string, int> C strings made for the platform layer: text => address */
+    private static array $strings = [];
+
+    /**
+     * A constant C string in emulated memory (for passing to the game's functions), made once.
+     */
+    public static function cstring(string $text): int
+    {
+        if (!isset(self::$strings[$text]))
+        {
+            $address = malloc(\strlen($text) + 1);
+
+            self::$memory->writeBytes($address, $text . "\0");
+            self::$strings[$text] = $address;
+        }
+
+        return self::$strings[$text];
+    }
+
     /**
      * @param string $image the initial data segment, written at the start of the data region
      */
@@ -41,6 +60,7 @@ final class Machine
         self::$streams = [];
         self::$sizes = [];
         self::$output = '';
+        self::$strings = [];
 
         if ($image !== '')
             self::$memory->writeBytes($layout->dataStart, $image);

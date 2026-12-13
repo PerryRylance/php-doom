@@ -97,7 +97,7 @@ $codec = new StructCodec($layouts);
 
 // NB: The platform layer is written by hand (docs/WORKING-PLAN.md, step 25), against X11 types we don't keep, so its
 // globals are not translated. Everything else has to be.
-const PLATFORM = ['i_video', 'i_sound', 'i_net', 'i_system'];
+const PLATFORM = ['i_video', 'i_sound', 'i_net'];
 
 $plain = [];
 $platform = 0;

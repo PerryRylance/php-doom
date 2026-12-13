@@ -15,7 +15,8 @@ final readonly class Lvalue
         public ?string $code,
         public CType $type,
         public bool $pure,
-        public ?Expr $address
+        public ?Expr $address,
+        public bool $loose = false
     ) {}
 
     public static function plain(string $code, CType $type, bool $pure = true): self
@@ -23,9 +24,12 @@ final readonly class Lvalue
         return new self($code, $type, $pure, null);
     }
 
-    public static function memory(Expr $address, CType $type, bool $pure = true): self
+    /**
+     * @param bool $loose the address may not be aligned to the width of what is there: a char pointer cast to an int pointer
+     */
+    public static function memory(Expr $address, CType $type, bool $pure = true, bool $loose = false): self
     {
-        return new self(null, $type, $pure, $address);
+        return new self(null, $type, $pure, $address, $loose);
     }
 
     public function inMemory(): bool

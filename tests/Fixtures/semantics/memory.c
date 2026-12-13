@@ -217,6 +217,34 @@ int cast_word(int v)
     return *(int *) m_bytes;
 }
 
+/* A char buffer read and written as wider values at every offset: x86 does it, and so has to emulated memory */
+int cast_unaligned(int v)
+{
+    int total = 0;
+
+    for (int i = 0; i < 16; i++)
+        m_bytes[i] = v * 7 + i * 29;
+
+    for (int at = 0; at < 9; at++)
+    {
+        total += *(int *) (m_bytes + at);
+        total ^= *(short *) (m_bytes + at) * 3;
+        total += *(unsigned short *) (m_bytes + at + 1);
+        total += *(unsigned int *) (m_bytes + at + 2) >> 3;
+    }
+
+    for (int at = 0; at < 4; at++)
+    {
+        *(int *) (m_bytes + at + 1) = total * (at + 3);
+        total += m_bytes[at] + m_bytes[at + 4] + m_bytes[at + 5];
+        *(short *) (m_bytes + at * 2 + 1) = total;
+        total += (*(int *) (m_bytes + at + 1) = total + at) & 255;
+        total += (*(unsigned short *) (m_bytes + at + 2) = total + 5);
+    }
+
+    return total + m_bytes[1] + m_bytes[2] * 3 + m_bytes[3] * 5 + m_bytes[4] * 7 + m_bytes[5] + m_bytes[8] + m_bytes[9];
+}
+
 int ptr_compare(int v)
 {
     int *a = &m_ints[3];
