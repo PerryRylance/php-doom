@@ -80,7 +80,7 @@ final class ConstantEvaluator
             {
                 $value = Json::string($child, 'value');
 
-                if (preg_match('/^\d+$/', $value) !== 1)
+                if (preg_match('/^-?\d+$/', $value) !== 1)
                     throw new TransformException("$name is '$value', not a number");
 
                 return (int) $value;

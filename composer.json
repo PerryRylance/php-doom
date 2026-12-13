@@ -20,11 +20,13 @@
         "reduce": "php reduce.php",
         "index": "php index.php",
         "layout": "php layout.php",
+        "enums": "php enums.php",
         "emit": "php emit.php",
         "build": [
             "@reduce",
             "@index",
             "@layout",
+            "@enums",
             "@emit"
         ]
     },

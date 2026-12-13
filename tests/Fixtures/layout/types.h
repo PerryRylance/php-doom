@@ -52,3 +52,10 @@ typedef struct mixed_s
     long long wide;
     union { int whole; short halves[2]; } overlay;
 } mixed_t;
+
+#define FIXTURE_BASE 40
+
+enum counting_e { C_FIRST, C_SECOND, C_EXPLICIT = 10, C_AFTER, C_NEGATIVE = -5, C_NEXT, C_EXPRESSION = FIXTURE_BASE * 2 + 1, C_REFERS = C_SECOND + 100, C_BIG = 0x7fffffff };
+typedef enum { false_, true_, false = 0, true = 1 } boolish_t;
+enum { ANON_A = 3, ANON_B };
+typedef enum { M_ONE = 1, M_TWO } typedefed_enum_t;

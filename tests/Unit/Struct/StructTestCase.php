@@ -22,6 +22,8 @@ abstract class StructTestCase extends TestCase
 
     private static ?Layouts $layouts = null;
 
+    private static ?string $index = null;
+
     public static function tearDownAfterClass(): void
     {
         foreach (self::$directories as $directory)
@@ -29,6 +31,7 @@ abstract class StructTestCase extends TestCase
 
         self::$directories = [];
         self::$layouts = null;
+        self::$index = null;
     }
 
     private static function remove(string $directory): void
@@ -48,19 +51,43 @@ abstract class StructTestCase extends TestCase
         rmdir($directory);
     }
 
+    /**
+     * The reduced index of the fixtures, in a directory of its own that is removed afterwards.
+     */
+    protected static function index(): string
+    {
+        if (self::$index !== null)
+            return self::$index;
+
+        $index = sys_get_temp_dir() . '/phpdoom-struct-' . bin2hex(random_bytes(6));
+
+        self::$directories []= $index;
+
+        (new Reducer([self::ROOT]))->run(self::ROOT . '*.ast.json', $index);
+
+        return self::$index = $index;
+    }
+
+    /**
+     * Where probes for this fixture index go, a directory of its own that is removed afterwards.
+     */
+    protected static function probes(string $name): string
+    {
+        $probes = self::index() . "-$name";
+
+        self::$directories []= $probes;
+
+        return $probes;
+    }
+
     protected static function layouts(): Layouts
     {
         if (self::$layouts !== null)
             return self::$layouts;
 
-        $index = sys_get_temp_dir() . '/phpdoom-struct-' . bin2hex(random_bytes(6));
-        $probes = $index . '-probes';
+        $index = self::index();
 
-        self::$directories []= $index;
-        self::$directories []= $probes;
-
-        (new Reducer([self::ROOT]))->run(self::ROOT . '*.ast.json', $index);
-        (new Layouter(self::clangArguments(), 'clang-18'))->run($index, $probes);
+        (new Layouter(self::clangArguments(), 'clang-18'))->run($index, self::probes('layout'));
 
         return self::$layouts = Layouts::load("$index/layouts.json");
     }

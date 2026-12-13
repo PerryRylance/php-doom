@@ -239,6 +239,17 @@ One `final class` per struct or union (86), in namespace `Doom`, holding integer
 - **Collisions are errors, not overwrites**: two fields that would make one constant (`x` and `X`, or `a_count` next to an array `a`), a field called `sizeof`/`alignof`, or one called `class` (PHP forbids that constant name).
 - **Ambiguous C names are refused, not guessed.** `Layouts::find('anim_t')` throws and lists the ids; look up by id. `TypeResolver` likewise refuses a field whose type is such a name. (This was found while writing the emitter: the old code let the later `anim_t` silently win.)
 
+### Enums and typedefs (`build/index/enums.json`, `build/php/Enums.php`)
+
+`composer enums` has clang evaluate every enumerator (1,689 in 52 enums), the same way as the layouts: `enum { phpdoom_7_3 = S_TROO_RUN1 };` is compiled and the `ConstantExpr` read back. The AST can't be used directly, because it only carries a value where the C wrote one (51 of the 1,689); `A, B, C = 10, D` has none for A, B or D. Clang also does the macros (`X = FOO * 2`), references to other enumerators and negatives. Checked against known Doom values: `NUMSTATES` 967, `NUMMOBJTYPES` 137, `NUMSFX` 109, `NUMSPRITES` 138.
+
+`composer emit` writes each enumerator as `const NAME = value;` in namespace `Doom` (`const`, not `define()`: PHPStan sees it and opcache inlines it), grouped by enum in a commented block.
+
+- An enum in a header is probed from one file that includes every header our code includes, **in an order clang's `-MM` reports for the C files** (Doom's headers aren't self-contained: `p_spec.h` needs `line_t` from `r_defs.h`, and the index is sorted, not in include order). An enum in a `.c` file is probed by a file that includes the `.c`.
+- The same enumerator name twice (legal in C for private enums in two files) is an error when the stage runs, because the output has one namespace. None in Doom today.
+- **`true` and `false` can't be PHP constant names.** Doom's `boolean` has them, so they are left out of `Enums.php` (with a comment saying so) and the translator writes their value, `1` and `0`, inline wherever C used them. That is also what C means by them, an int, where PHP's `true` would be a bool.
+- **Typedefs emit nothing.** PHP has no typedefs, and the translator takes types from clang's own `qualType` and canonical types on every expression, which is what decides wrapping and signedness (step 21). The index and `TypeResolver` already see through them where a layout needs it.
+
 Checked against sizes known independently of clang (`docs/prototypes/layout-validation.php`): all the WAD lump structs (`mapvertex_t` 4, `maplinedef_t` 14, `mapsector_t` 26, `mapthing_t` 10, ...), `state_t` 28, `lumpinfo_t` 20, `ticcmd_t` 8.
 
 ## Static analysis
@@ -249,9 +260,10 @@ PHPStan (level `max`) runs over everything: the tests, our build code, and the P
 |---|---|---|
 | `composer test` | PHPUnit | |
 | `composer analyse` | PHPStan on `includes/`, `tests/` and the stage scripts (`phpstan.neon`) | |
-| `composer analyse:built` | PHPStan on the generated `build/php/` (`phpstan.built.neon`) | `composer build`, which writes `build/php/Structs.php` so far |
+| `composer analyse:built` | PHPStan on the generated `build/php/` (`phpstan.built.neon`) | `composer build`, which writes `build/php/Structs.php` and `Enums.php` so far |
 | `composer check` | `test` + `analyse` | |
-| `composer build` | `reduce`, `index`, `layout` and `emit` in turn (the translation stages will be added here) | the AST files (the image build generates them) |
+| `composer enums` | evaluates every enumerator with clang into `build/index/enums.json` | `composer reduce` |
+| `composer build` | `reduce`, `index`, `layout`, `enums` and `emit` in turn (the translation stages will be added here) | the AST files (the image build generates them) |
 
 For example: `docker run --rm php-doom composer check`. The image contains the source as it was when it was built, so rebuild it (or bind-mount the changed files) to analyse local edits.
 

@@ -14,3 +14,10 @@ int function_with_local_record(int x)
 
     return local.words[1];
 }
+
+enum { LOCAL_A = 100, LOCAL_B, LOCAL_C = LOCAL_B * 2 };
+
+int uses_enums(void)
+{
+    return LOCAL_A + C_FIRST;
+}

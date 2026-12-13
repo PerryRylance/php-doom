@@ -55,7 +55,7 @@ Constraints that follow from this:
 
 ## Phase 4: Back to the translation
 15. ~~Emit all structs in the shape settled in steps 13 and 14, using the clang layouts.~~ Done: `composer emit` writes `build/php/Structs.php`, a class of offset, size and array-stride constants per struct (`includes/Emit/`); see `docs/CONVENTIONS.md`. Also fixed `anim_t` (a private typedef in two files) being silently confused in the layouts.
-16. Emit enums and typedefs from the declaration index. Emit `const NAME = value;` declarations rather than `define()` calls: PHPStan cannot see `define()`d constants (code that uses them gets `Constant X not found` and `mixed` types), and `const` is also what opcache can inline.
+16. ~~Emit enums and typedefs from the declaration index. Emit `const NAME = value;` declarations rather than `define()` calls: PHPStan cannot see `define()`d constants (code that uses them gets `Constant X not found` and `mixed` types), and `const` is also what opcache can inline.~~ Done: `composer enums` (clang evaluates every enumerator, since the AST has values for only 51 of 1,689) and `composer emit` writes `build/php/Enums.php`. `true` and `false` can't be PHP constants, so they are inlined by the translator. Typedefs emit nothing: the translator uses clang's types; see `docs/CONVENTIONS.md`.
 17. Emit globals from the declaration index, following the rules in `docs/CONVENTIONS.md`:
     - a generated class of key constants (`G::DC_X = 'dc_x'`) and top-level `$GLOBALS` declarations with their initial values; statics get a file prefix to avoid collisions (e.g. `plr` exists in both `am_map.c` and `hu_stuff.c`)
     - tier 1 (unaddressed scalars) as plain `$GLOBALS` entries
