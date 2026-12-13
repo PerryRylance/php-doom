@@ -230,6 +230,15 @@ How: `ProbeGenerator` writes C files of `enum { phpdoom_3_size = sizeof(foo_t) }
 
 The codec is two to three orders of magnitude slower than inline access, because it builds a whole nested array per read and a closure-driven walk per write. It is not a candidate for anything per-tic. **Decision: translated code never goes through the codec.** The emitter turns `mo->momx` into a constant offset from `Layouts::offsetof` and inlines `Access::read32s('$p + 72')`, which under the JIT beats even plain PHP arrays. The codec stays for bulk, cold and test use (WAD lump structs read once, the initial memory image, debugging, assertions).
 
+### The generated structs (`build/php/Structs.php`, `composer emit`)
+
+One `final class` per struct or union (86), in namespace `Doom`, holding integer constants: `SIZEOF`, `ALIGNOF`, an offset per field named for the field in capitals (`mobj_s::MOMX` = 72), and for an array field `<FIELD>_COUNT` and `<FIELD>_STRIDE` for the outermost dimension, `_COUNT_2`/`_STRIDE_2` for the next. A union has every member at 0. They are typed `const int`, so PHPStan sees them, and `composer analyse:built` passes on the result.
+
+- **No instances, no per-struct PHP shape for memory.** Per the step 14 measurements, a struct in memory is accessed inline at `address + offset`, so the class is only the names for those numbers. A tier 2 struct (never escapes) is a plain array keyed by field name and needs no class.
+- **Names are C's**: the tag if there is one (`mobj_s`, which `mobj_t` also names), else the typedef (`ticcmd_t`); an unnamed nested record is `<parent>_<field>` (`intercept_t_d`). `StructNames::named('mobj_t')` maps any C name to the class. Two different structs with one name get the file as a prefix: `anim_t` is a private typedef in both `p_spec.c` and `wi_stuff.c`, so they are `p_spec_anim_t` and `wi_stuff_anim_t`. PHP class names are case-insensitive, and a clash on that is an error.
+- **Collisions are errors, not overwrites**: two fields that would make one constant (`x` and `X`, or `a_count` next to an array `a`), a field called `sizeof`/`alignof`, or one called `class` (PHP forbids that constant name).
+- **Ambiguous C names are refused, not guessed.** `Layouts::find('anim_t')` throws and lists the ids; look up by id. `TypeResolver` likewise refuses a field whose type is such a name. (This was found while writing the emitter: the old code let the later `anim_t` silently win.)
+
 Checked against sizes known independently of clang (`docs/prototypes/layout-validation.php`): all the WAD lump structs (`mapvertex_t` 4, `maplinedef_t` 14, `mapsector_t` 26, `mapthing_t` 10, ...), `state_t` 28, `lumpinfo_t` 20, `ticcmd_t` 8.
 
 ## Static analysis
@@ -240,9 +249,9 @@ PHPStan (level `max`) runs over everything: the tests, our build code, and the P
 |---|---|---|
 | `composer test` | PHPUnit | |
 | `composer analyse` | PHPStan on `includes/`, `tests/` and the stage scripts (`phpstan.neon`) | |
-| `composer analyse:built` | PHPStan on the generated `build/php/` (`phpstan.built.neon`) | PHP to have been generated there, which nothing does yet |
+| `composer analyse:built` | PHPStan on the generated `build/php/` (`phpstan.built.neon`) | `composer build`, which writes `build/php/Structs.php` so far |
 | `composer check` | `test` + `analyse` | |
-| `composer build` | `reduce`, `index` and `layout` in turn (the translation stages will be added here) | the AST files (the image build generates them) |
+| `composer build` | `reduce`, `index`, `layout` and `emit` in turn (the translation stages will be added here) | the AST files (the image build generates them) |
 
 For example: `docker run --rm php-doom composer check`. The image contains the source as it was when it was built, so rebuild it (or bind-mount the changed files) to analyse local edits.
 

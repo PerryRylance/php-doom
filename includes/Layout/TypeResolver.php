@@ -19,8 +19,10 @@ final class TypeResolver
     /**
      * @param array<string, string> $typedefs typedef name => what it is a typedef of, as clang spells it
      * @param array<string, string> $records how C names a struct or union (a tag, or a typedef for an anonymous one) => its id
+     * @param list<string> $ambiguous names that are two or more different structs in different files (both have `anim_t`
+     *                                as a private typedef), which can't be told apart by name
      */
-    public function __construct(private array $typedefs, private array $records) {}
+    public function __construct(private array $typedefs, private array $records, private array $ambiguous = []) {}
 
     public function spell(string $type, string $parentType, string $field): Spelled
     {
@@ -58,6 +60,9 @@ final class TypeResolver
             throw new TransformException("Typedefs of $type go round in a circle");
 
         $type = $this->strip($type);
+
+        if (in_array($type, $this->ambiguous, true))
+            throw new TransformException("'$type' is the name of more than one struct in the program, so it can't be told which one, for $parentType.$field");
 
         // NB: "int (*)[3]" is a pointer to an array, "int (*[6])(int)" an array of function pointers
         if (str_ends_with($type, '*') || str_contains($type, '(*'))

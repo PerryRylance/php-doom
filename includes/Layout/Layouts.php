@@ -16,6 +16,9 @@ final class Layouts
     /** @var array<string, Layout> a type or an alias => its layout */
     private array $byName = [];
 
+    /** @var array<string, list<string>> names that are several layouts => their ids (two files each have a private `anim_t`) */
+    private array $ambiguous = [];
+
     /**
      * @param iterable<Layout> $layouts
      */
@@ -24,10 +27,14 @@ final class Layouts
         foreach ($layouts as $layout)
         {
             $this->byId[$layout->id] = $layout;
-            $this->byName[$layout->type] = $layout;
 
-            foreach ($layout->aliases as $alias)
-                $this->byName[$alias] = $layout;
+            foreach ([$layout->type, ...$layout->aliases] as $name)
+            {
+                if (isset($this->byName[$name]) && $this->byName[$name]->id !== $layout->id)
+                    $this->ambiguous[$name] = [...($this->ambiguous[$name] ?? [$this->byName[$name]->id]), $layout->id];
+
+                $this->byName[$name] = $layout;
+            }
         }
     }
 
@@ -74,6 +81,9 @@ final class Layouts
      */
     public function find(string $name): Layout
     {
+        if (isset($this->ambiguous[$name]))
+            throw new InvalidArgumentException("'$name' is more than one struct or union: " . implode(', ', $this->ambiguous[$name]) . '. Use an id');
+
         return $this->byName[$name] ?? throw new InvalidArgumentException("No struct or union is called '$name'");
     }
 

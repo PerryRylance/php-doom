@@ -61,12 +61,18 @@ final class ProbeGenerator
 
         // NB: Now that everything has a name in C, fields can be told apart as integers, pointers and records
         $records = [];
+        $ambiguous = [];
 
         foreach ($found as $entries)
             foreach ($entries as [, $id, $type])
-                $records[$type] = $id;
+            {
+                if (isset($records[$type]) && $records[$type] !== $id)
+                    $ambiguous[$type] = $type;
 
-        $this->resolver = new TypeResolver($this->typedefs, $records);
+                $records[$type] = $id;
+            }
+
+        $this->resolver = new TypeResolver($this->typedefs, $records, array_values($ambiguous));
 
         /** @var array<string, list<ProbedRecord>> $byFile */
         $byFile = [];

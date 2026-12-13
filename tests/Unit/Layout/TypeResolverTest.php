@@ -115,6 +115,16 @@ class TypeResolverTest extends TestCase
         $this->assertSame([], $spelled->dims);
     }
 
+    public function testANameThatIsSeveralStructsIsRefusedRatherThanGuessed(): void
+    {
+        $resolver = new TypeResolver([], ['anim_t' => 'rec:last'], ['anim_t']);
+
+        $this->expectException(TransformException::class);
+        $this->expectExceptionMessageMatches('/anim_t.*more than one/');
+
+        $resolver->spell('anim_t', 'outer_t', 'f');
+    }
+
     public function testFloatingPointIsRefused(): void
     {
         $this->expectException(TransformException::class);

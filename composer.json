@@ -20,10 +20,12 @@
         "reduce": "php reduce.php",
         "index": "php index.php",
         "layout": "php layout.php",
+        "emit": "php emit.php",
         "build": [
             "@reduce",
             "@index",
-            "@layout"
+            "@layout",
+            "@emit"
         ]
     },
     "require": {},

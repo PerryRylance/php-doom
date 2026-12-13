@@ -9,4 +9,5 @@ parameters:
         - reduce.php
         - index.php
         - layout.php
+        - emit.php
     tmpDir: build/.phpstan

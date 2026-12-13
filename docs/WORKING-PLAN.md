@@ -54,7 +54,7 @@ Constraints that follow from this:
 14. ~~Benchmark the codec in hot-path shapes (per-tic thinker updates, BSP and segment traversal). If hydrating an object per access is too slow, also emit offset constants and inline accessors for hot code, and keep the codec for bulk, cold and test use. Decide by measurement.~~ Measured: inline offsets 26 ns/mobj/tic vs codec 16,400 ns (JIT). Emit offsets and inline accessors for all translated code; the codec is for cold, bulk and test use only.
 
 ## Phase 4: Back to the translation
-15. Emit all structs in the shape settled in steps 13 and 14, using the clang layouts.
+15. ~~Emit all structs in the shape settled in steps 13 and 14, using the clang layouts.~~ Done: `composer emit` writes `build/php/Structs.php`, a class of offset, size and array-stride constants per struct (`includes/Emit/`); see `docs/CONVENTIONS.md`. Also fixed `anim_t` (a private typedef in two files) being silently confused in the layouts.
 16. Emit enums and typedefs from the declaration index. Emit `const NAME = value;` declarations rather than `define()` calls: PHPStan cannot see `define()`d constants (code that uses them gets `Constant X not found` and `mixed` types), and `const` is also what opcache can inline.
 17. Emit globals from the declaration index, following the rules in `docs/CONVENTIONS.md`:
     - a generated class of key constants (`G::DC_X = 'dc_x'`) and top-level `$GLOBALS` declarations with their initial values; statics get a file prefix to avoid collisions (e.g. `plr` exists in both `am_map.c` and `hu_stuff.c`)
