@@ -7,3 +7,4 @@ build/php/*.php
 .phpunit.result.cache
 docs
 build/.phpstan
+build/index

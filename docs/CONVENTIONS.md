@@ -103,6 +103,32 @@ C globals are declared at the top level of the generated PHP and accessed throug
 
 Why `$GLOBALS` with constants: measured on PHP 8.5 (5M calls, noisy, indicative only), `global $x` costs about 23 ns per variable per call, while `$GLOBALS['x']` and static properties do not rebind. A constant key from another file costs about 2-3 ns more per access than a literal, because it is a runtime constant lookup. At Doom's scale that is negligible (100k global accesses per frame would be about 0.3 ms of a 28 ms frame), and per-pixel loops work on locals.
 
+## Reduced AST (`build/index/`)
+
+`composer reduce` turns the raw clang ASTs (`build/ast/`, about 580 MB) into the small artefacts everything else works from. It reads one translation unit at a time (peak about 162 MB, inside the 256 MB budget it runs under) and its output is byte-for-byte identical from run to run.
+
+| Artefact | Holds |
+|---|---|
+| `declarations.json` | the project's top-level declarations, deduped across translation units (2,712 of 24,454 seen). Function definitions have no body (`hasBody: true`) and variables with an initialiser have none |
+| `functions/<file>/<name>.json` | one function definition: parameters and body (715) |
+| `initialisers/<file>/<name>.json` | one variable with its initialiser (235) |
+
+What a consumer can rely on:
+
+- **Identity.** Every declaration's `id` is its stable identity, `<file>:<offset>:<kind>:<name>`, e.g. `external/doom/linuxdoom-1.10/m_fixed.h:924:TypedefDecl:fixed_t`. It is the same in every translation unit. Clang's own ids are heap addresses that differ per unit and per run, so none survive: every `id`, `typeAliasDeclId`, `referencedDecl.id`, `ownedTagDecl.id`, `decl.id`, `parentDeclContextId` and so on has been rewritten to a stable identity. Nodes that aren't declarations (statements, types) have no `id`.
+  - Declarations a macro generates from one use get `#1`, `#2`, ... in the order clang wrote them.
+  - Where macro pasting (`##`) created the name, the identity uses where the macro was *used*: `<scratch space>@<file>:<offset>`.
+  - Clang's implicit built-ins have no location. They are `<implicit>:<kind>:<name>`, and a nested one is `<parent>/<implicit#n>:<kind>:<name>`. Clang also makes an implicit declaration of library functions it knows (e.g. `fopen`) at the location of the first real one, marked `:implicit`.
+  - Labels are `<function>/LabelDecl:<name>`.
+- **Locations.** Clang only writes `file` when it changes and `line` when either changes. Every location here has an explicit `line`. A top-level declaration has an explicit `file`. A location nested inside one has `file` only if it is a *different* file, so a missing `file` means "same file as the enclosing top-level declaration". Keys are always in the order `offset`, `file`, `line`, `col`, `tokLen`. Macro locations are `{spellingLoc, expansionLoc}`: where the text is spelled and where it was used. Include stacks are dropped.
+- **Ordering and the project's own code.** Whether a declaration is the project's is decided by where it was used (the expansion, for macros). `declarations.json` is ordered by that file and offset.
+- **`previousDecl` is only on functions and initialisers.** Whether a redeclaration links back to an earlier one depends on which headers a translation unit included first, so it would make the same declaration differ between units. Names say what is one entity: external linkage is program-wide, internal is name plus file.
+- **Partly initialised arrays.** Clang names a node's array of children after the label of its first child. For a partly initialised array that is the implicit zero filler, so the filler *and the explicit initialisers* are under `array_filler` and there is no `inner`: anything reading only `inner` silently loses the values. Here the filler is `arrayFiller` and the initialisers are `inner`, as everywhere else.
+- **System headers aren't kept**, and a reference to one (a call to `fopen`, a use of `size_t`) refers to an identity that isn't in `declarations.json`. The reference object carries the kind, name and type inline, which is what we've needed so far. Keeping the referenced closure is deferred until a consumer needs more.
+- **Loud failure.** The reducer throws rather than guess if clang writes a key it doesn't know holds nodes or ids (so a different clang version can't produce a quietly wrong reduction), or if two declarations get the same identity.
+
+Validated against the real source: for all 207,750 named declarations, the source file read at the resolved file and offset contains the declaration's name, and the resolved line is the line of that offset (`docs/prototypes/reduce-validation.php`).
+
 ## Static analysis
 
 PHPStan (level `max`) runs over everything: the tests, our build code, and the PHP that the build generates. Everything is run through Docker.

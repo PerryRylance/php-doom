@@ -8,5 +8,6 @@ parameters:
         - includes
         - tests
         - build.php
+        - reduce.php
         - doom.php
     tmpDir: build/.phpstan

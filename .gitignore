@@ -7,3 +7,4 @@ build/php/*.php
 *.paths.json
 .phpunit.result.cache
 build/.phpstan/
+build/index/
