@@ -26,7 +26,7 @@ RUN apt-get update \
     && add-apt-repository -y ppa:ondrej/php \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
-        php${PHP_VERSION}-cli php${PHP_VERSION}-xml php${PHP_VERSION}-mbstring php${PHP_VERSION}-intl \
+        php${PHP_VERSION}-cli php${PHP_VERSION}-xml php${PHP_VERSION}-mbstring \
         clang-${CLANG_VERSION} \
         gcc-multilib \
         libx11-dev libxext-dev \
@@ -38,10 +38,7 @@ WORKDIR /app
 
 # Dependencies first, so source edits don't bust the composer layer
 COPY composer.json composer.lock ./
-# NB: remorhaz/php-json-path (and its unilex/ucd deps) only declare support for PHP 8.1-8.3.
-# They run fine on 8.5, so the php platform requirement is ignored for now. These libraries
-# are slated for removal (see docs/WORKING-PLAN.md), at which point this flag can go.
-RUN composer install --no-interaction --no-scripts --no-autoloader --ignore-platform-req=php
+RUN composer install --no-interaction --no-scripts --no-autoloader
 
 COPY . .
 RUN composer dump-autoload --no-interaction
@@ -53,4 +50,4 @@ RUN test -f external/doom/linuxdoom-1.10/doomdef.h \
 RUN bash scripts/prep-doom.sh \
     && bash scripts/generate-asts.sh
 
-CMD ["php", "build.php"]
+CMD ["composer", "build"]

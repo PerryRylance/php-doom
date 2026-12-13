@@ -171,21 +171,21 @@ PHPStan (level `max`) runs over everything: the tests, our build code, and the P
 | Command | Runs | Needs |
 |---|---|---|
 | `composer test` | PHPUnit | |
-| `composer analyse` | PHPStan on `includes/`, `tests/`, `build.php`, `doom.php` (`phpstan.neon`) | |
-| `composer analyse:built` | PHPStan on the generated `build/php/` (`phpstan.built.neon`) | a previous `composer build` |
+| `composer analyse` | PHPStan on `includes/`, `tests/` and the stage scripts (`phpstan.neon`) | |
+| `composer analyse:built` | PHPStan on the generated `build/php/` (`phpstan.built.neon`) | PHP to have been generated there, which nothing does yet |
 | `composer check` | `test` + `analyse` | |
-| `composer check:all` | `check` + `build` + `analyse:built` | the AST files (the image build generates them) |
+| `composer build` | `reduce`, `index` and `layout` in turn (the translation stages will be added here) | the AST files (the image build generates them) |
 
-For example: `docker run --rm php-doom composer check:all`. The image contains the source as it was when it was built, so rebuild it (or bind-mount the changed files) to analyse local edits.
+For example: `docker run --rm php-doom composer check`. The image contains the source as it was when it was built, so rebuild it (or bind-mount the changed files) to analyse local edits.
 
 Rules:
 
 - These are separate commands rather than a PHPUnit test: static analysis is slow, caches its results, and the built PHP only exists after a build. A type error and a failing test are different kinds of failure.
-- **Our code** is held to `max`, with a baseline (`phpstan-baseline.neon`) that freezes the errors in the legacy JSONPath-based code. The baseline may only shrink: new code must be clean, and removing legacy code removes its entries. Regenerate it (rarely, and only to remove entries) by bind-mounting the file so the result lands in the repo, e.g. `docker run --rm -v "$PWD/phpstan-baseline.neon:/app/phpstan-baseline.neon" php-doom composer analyse -- --generate-baseline phpstan-baseline.neon`.
+- **Our code** is held to `max` with no baseline: nothing is excused. (There used to be one, for the old JSONPath-based code, which has been deleted.)
 - **Built PHP has no baseline.** Generated code must be clean, so an error there is a bug in the translator. PHPStan reports invalid types, unknown classes, wrong return types and undefined constants, and a syntax error stops the analysis, so that gets caught as well.
 - **Emit `const NAME = value;`, not `define()`.** PHPStan cannot see constants created by `define()`, so any generated code using them gets `Constant X not found` and `mixed` types.
 
 ## Toolchain
 
 - clang 18 (`CLANG_VERSION` in the Dockerfile). The JSON AST format changes between clang releases, so bump it deliberately.
-- PHP 8.5 (`PHP_VERSION` in the Dockerfile). The JSONPath libraries only declare support up to 8.3, so Composer installs with `--ignore-platform-req=php` until they are removed.
+- PHP 8.5 (`PHP_VERSION` in the Dockerfile). The only Composer dependencies are for development (PHPUnit and PHPStan), so there is nothing to ignore a platform requirement for.

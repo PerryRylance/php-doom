@@ -1,10 +1,8 @@
 vendor
 build/ast/*.json
-build/paths/*
 build/php/*.php
 !build/ast/.gitkeep
 !build/php/.gitkeep
-*.paths.json
 .phpunit.result.cache
 build/.phpstan/
 build/index/
