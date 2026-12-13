@@ -24,7 +24,7 @@ final class ConstantEvaluator
      */
     public function evaluate(string $probe): array
     {
-        $command = [$this->clang, ...$this->clangArguments, '-Xclang', '-ast-dump=json', '-fsyntax-only', $probe];
+        $command = [$this->clang, ...$this->clangArguments, '-Xclang', '-ast-dump=json', '-Xclang', '-ast-dump-filter=phpdoom_', '-fsyntax-only', $probe];
 
         $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
 
@@ -40,30 +40,33 @@ final class ConstantEvaluator
 
         $status = proc_close($process);
 
-        if ($status !== 0 || $out === false || $out === '')
+        if ($status !== 0 || $out === false)
             throw new TransformException("Clang couldn't compile $probe:\n" . trim((string) $err));
 
-        $ast = json_decode($out, false, 1024, JSON_THROW_ON_ERROR);
+        // NB: The filter makes clang dump only our constants and not the whole translation unit, which for a probe that
+        // includes a C file is tens of megabytes of JSON to decode for a handful of numbers. It prints one top-level
+        // object after another rather than a list
+        if (trim($out) === '')
+            return [];
 
-        if (!$ast instanceof stdClass)
-            throw new TransformException("Clang's AST for $probe is not an object");
+        $nodes = json_decode('[' . preg_replace('/^\}\s*\n\{/m', '},{', $out) . ']', false, 1024, JSON_THROW_ON_ERROR);
 
         unset($out);
 
+        if (!is_array($nodes))
+            throw new TransformException("Clang's AST for $probe is not a list of constants");
+
         $constants = [];
 
-        foreach (Json::children($ast) as $node)
+        foreach ($nodes as $node)
         {
-            if (Json::optString($node, 'kind') !== 'EnumDecl')
+            if (!$node instanceof stdClass || Json::optString($node, 'kind') !== 'EnumConstantDecl')
                 continue;
 
-            foreach (Json::children($node) as $constant)
-            {
-                $name = Json::optString($constant, 'name');
+            $name = Json::optString($node, 'name');
 
-                if ($name !== null && str_starts_with($name, 'phpdoom_'))
-                    $constants[$name] = $this->value($constant, $name);
-            }
+            if ($name !== null && str_starts_with($name, 'phpdoom_'))
+                $constants[$name] = $this->value($node, $name);
         }
 
         return $constants;
