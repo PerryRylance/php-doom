@@ -10,6 +10,11 @@ interface Environment
     public function types(): TypeContext;
 
     /**
+     * The sizes and alignments of types, and where the fields of structs are.
+     */
+    public function sizes(): Sizes;
+
+    /**
      * A variable that is not a local of the function being translated: a global, a file-level static or a static local.
      *
      * @param array<string, mixed> $declaration the `referencedDecl` of a DeclRefExpr

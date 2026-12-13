@@ -21,7 +21,7 @@ index 6a58165..b7cb8f1 100644
  
  // Doubly linked list of actors.
 diff --git a/linuxdoom-1.10/doomdef.h b/linuxdoom-1.10/doomdef.h
-index 1850477..4eefd92 100644
+index 1850477..2f65c4e 100644
 --- a/linuxdoom-1.10/doomdef.h
 +++ b/linuxdoom-1.10/doomdef.h
 @@ -30,7 +30,7 @@
@@ -125,3 +125,28 @@ index 0df4fe5..76f94ff 100644
  
  };
  
+diff --git a/linuxdoom-1.10/w_wad.c b/linuxdoom-1.10/w_wad.c
+index 178f5cb..a323ed0 100644
+--- a/linuxdoom-1.10/w_wad.c
++++ b/linuxdoom-1.10/w_wad.c
+@@ -348,13 +348,16 @@ int W_NumLumps (void)
+ // Returns -1 if name not found.
+ //
+ 
+-int W_CheckNumForName (char* name)
+-{
+-    union {
++// PHP-DOOM: hoisted out of W_CheckNumForName so the translator can lay the type out (see prep-doom.patch)
++typedef union {
+ 	char	s[9];
+ 	int	x[2];
+ 	
+-    } name8;
++} name8_t;
++
++int W_CheckNumForName (char* name)
++{
++    name8_t name8;
+     
+     int		v1;
+     int		v2;

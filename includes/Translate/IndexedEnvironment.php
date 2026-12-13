@@ -5,6 +5,7 @@ namespace PerryRylance\PhpDoom\Translate;
 use PerryRylance\PhpDoom\Enum\Enumerations;
 use PerryRylance\PhpDoom\Exceptions\TransformException;
 use PerryRylance\PhpDoom\Index\Variable;
+use PerryRylance\PhpDoom\Layout\Layouts;
 
 /**
  * The environment of the real program, from what the earlier stages wrote to build/index:
@@ -14,6 +15,8 @@ use PerryRylance\PhpDoom\Index\Variable;
 final class IndexedEnvironment implements Environment
 {
     private TypeContext $types;
+
+    private Sizes $sizes;
 
     /** @var array<string, Variable> key => variable */
     private array $variables = [];
@@ -118,6 +121,7 @@ final class IndexedEnvironment implements Environment
         }
 
         $environment->types = new TypeContext($enums, $typedefs, $records);
+        $environment->sizes = new Sizes(Layouts::load("$directory/layouts.json"));
 
         return $environment;
     }
@@ -184,6 +188,11 @@ final class IndexedEnvironment implements Environment
     public function types(): TypeContext
     {
         return $this->types;
+    }
+
+    public function sizes(): Sizes
+    {
+        return $this->sizes;
     }
 
     public function variable(array $declaration): Binding

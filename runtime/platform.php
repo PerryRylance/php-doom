@@ -15,5 +15,31 @@ use RuntimeException;
  */
 function I_Error(int $error, int|float ...$arguments): never
 {
-    throw new RuntimeException("I_Error: the message is at address $error in emulated memory" . ($arguments === [] ? '' : ' (with ' . count($arguments) . ' arguments)'));
+    throw new RuntimeException('I_Error: ' . format($error, array_values($arguments)));
+}
+
+/**
+ * Debug dumps that write to a FILE, which the platform layer would provide. Nothing in the game calls them.
+ */
+function Z_FileDumpHeap(int $file): void
+{
+    throw new RuntimeException('Z_FileDumpHeap is not provided');
+}
+
+function W_Profile(): void
+{
+    throw new RuntimeException('W_Profile is not provided');
+}
+
+/**
+ * Doom's I_ZoneBase: the memory for the zone, which is one malloc of 6 MB (the default of the original's -mb option), and
+ * its size written to `*$size`.
+ */
+function I_ZoneBase(int $size): int
+{
+    $bytes = \PerryRylance\PhpDoom\Memory\Layout::ZONE;
+
+    Machine::$memory->write32($size, $bytes);
+
+    return malloc($bytes);
 }

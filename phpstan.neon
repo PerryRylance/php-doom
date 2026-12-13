@@ -16,4 +16,7 @@ parameters:
         - emit.php
         - translate.php
         - compare-traces.php
+    excludePaths:
+        # NB: Needs the generated code, so phpstan.built.neon analyses it
+        - tests/Fixtures/wad/wadreport.php
     tmpDir: build/.phpstan

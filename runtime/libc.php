@@ -3,9 +3,11 @@
 // The C library functions the translated code calls, as the machine does them. PHP resolves an unqualified call from
 // namespace Doom to a function here before a global one, so `abs(x)` in translated code is this and not PHP's.
 //
-// Hand-written. Tested against the compiler's own results.
+// Pointers are addresses in the emulated memory (Machine::$memory). Hand-written. Tested against the compiler's own results.
 
 namespace Doom;
+
+use RuntimeException;
 
 /**
  * C's abs on a 32-bit int: abs(INT_MIN) is INT_MIN (PHP's would be 2147483648).
@@ -13,4 +15,333 @@ namespace Doom;
 function abs(int $x): int
 {
     return $x < 0 ? (-$x << 32) >> 32 : $x;
+}
+
+function strlen(int $s): int
+{
+    return Machine::$memory->strlen($s);
+}
+
+function strcpy(int $to, int $from): int
+{
+    Machine::$memory->writeBytes($to, Machine::$memory->readCString($from) . "\0");
+
+    return $to;
+}
+
+/**
+ * A C string of at most $n bytes: up to the first NUL, or $n bytes if there isn't one.
+ */
+function bounded(int $address, int $n): string
+{
+    if ($n <= 0)
+        return '';
+
+    $bytes = Machine::$memory->readBytes($address, $n);
+    $end = strpos($bytes, "\0");
+
+    return $end === false ? $bytes : substr($bytes, 0, $end);
+}
+
+/**
+ * Copies at most $n bytes, and pads with zeros up to $n if the source is shorter (which is what C does, and what Doom's
+ * lump names rely on).
+ */
+function strncpy(int $to, int $from, int $n): int
+{
+    if ($n <= 0)
+        return $to;
+
+    $text = bounded($from, $n);
+
+    Machine::$memory->writeBytes($to, str_pad($text, $n, "\0"));
+
+    return $to;
+}
+
+function strcmp(int $a, int $b): int
+{
+    return strcmp_bytes(Machine::$memory->readCString($a), Machine::$memory->readCString($b));
+}
+
+function strncmp(int $a, int $b, int $n): int
+{
+    return strcmp_bytes(bounded($a, $n), bounded($b, $n));
+}
+
+function strcasecmp(int $a, int $b): int
+{
+    return strcmp_bytes(\strtolower(Machine::$memory->readCString($a)), \strtolower(Machine::$memory->readCString($b)));
+}
+
+function strncasecmp(int $a, int $b, int $n): int
+{
+    return strcmp_bytes(\strtolower(bounded($a, $n)), \strtolower(bounded($b, $n)));
+}
+
+/**
+ * What the C library gives for two strings: the sign of the first difference, as an unsigned byte comparison.
+ */
+function strcmp_bytes(string $a, string $b): int
+{
+    // NB: Not `<=>`, which compares two numeric strings as numbers
+    return \strcmp($a, $b);
+}
+
+function memcpy(int $to, int $from, int $n): int
+{
+    Machine::$memory->memcpy($to, $from, $n);
+
+    return $to;
+}
+
+function memmove(int $to, int $from, int $n): int
+{
+    Machine::$memory->memmove($to, $from, $n);
+
+    return $to;
+}
+
+function memset(int $to, int $byte, int $n): int
+{
+    Machine::$memory->memset($to, $byte, $n);
+
+    return $to;
+}
+
+function memcmp(int $a, int $b, int $n): int
+{
+    return Machine::$memory->memcmp($a, $b, $n);
+}
+
+function toupper(int $c): int
+{
+    return $c >= 97 && $c <= 122 ? $c - 32 : $c;
+}
+
+function tolower(int $c): int
+{
+    return $c >= 65 && $c <= 90 ? $c + 32 : $c;
+}
+
+// ---------------------------------------------------------------- allocation
+
+function malloc(int $n): int
+{
+    $address = Machine::$heap->allocate(max($n, 1), 8);
+
+    Machine::$sizes[$address] = $n;
+
+    return $address;
+}
+
+function calloc(int $count, int $size): int
+{
+    $address = malloc($count * $size);
+
+    Machine::$memory->memset($address, 0, $count * $size);
+
+    return $address;
+}
+
+function free(int $p): void
+{
+    if ($p !== 0)
+    {
+        Machine::$heap->free($p);
+        unset(Machine::$sizes[$p]);
+    }
+}
+
+function realloc(int $p, int $n): int
+{
+    if ($p === 0)
+        return malloc($n);
+
+    $old = Machine::$sizes[$p] ?? throw new RuntimeException(\sprintf('realloc of 0x%X, which malloc did not give', $p));
+    $new = malloc($n);
+
+    Machine::$memory->memcpy($new, $p, min($old, $n));
+    free($p);
+
+    return $new;
+}
+
+/**
+ * Takes from the stack. A function that calls this gives the stack back on return (FunctionTranslator sees to that).
+ */
+function alloca(int $n): int
+{
+    Stack::$sp -= ($n + 15) & ~15;
+
+    return Stack::$sp;
+}
+
+// ---------------------------------------------------------------- files
+
+const O_RDONLY = 0;
+const SEEK_SET = 0;
+const SEEK_CUR = 1;
+const SEEK_END = 2;
+
+/**
+ * Opens a file for reading, and gives its descriptor (-1 if it can't be opened). Writing is not provided: a game that
+ * writes files (a config, a savegame) is the platform layer's.
+ */
+function open(int $path, int $flags): int
+{
+    $name = Machine::$memory->readCString($path);
+    $stream = is_file($name) ? @fopen($name, 'rb') : false;
+
+    if ($stream === false)
+        return -1;
+
+    $fd = 3;
+
+    while (isset(Machine::$files[$fd]))
+        $fd++;
+
+    Machine::$files[$fd] = $stream;
+
+    return $fd;
+}
+
+function close(int $fd): int
+{
+    if (!isset(Machine::$files[$fd]))
+        return -1;
+
+    fclose(Machine::$files[$fd]);
+    unset(Machine::$files[$fd]);
+
+    return 0;
+}
+
+function read(int $fd, int $buffer, int $n): int
+{
+    $stream = Machine::$files[$fd] ?? null;
+
+    if ($stream === null || $n < 0)
+        return -1;
+
+    $bytes = $n === 0 ? '' : (string) fread($stream, $n);
+
+    if ($bytes !== '')
+        Machine::$memory->writeBytes($buffer, $bytes);
+
+    return strlen_php($bytes);
+}
+
+function lseek(int $fd, int $offset, int $whence): int
+{
+    $stream = Machine::$files[$fd] ?? null;
+
+    if ($stream === null || fseek($stream, $offset, $whence) !== 0)
+        return -1;
+
+    return (int) ftell($stream);
+}
+
+/**
+ * The size of an open file: what Doom's filelength gets from fstat.
+ */
+function filelength(int $fd): int
+{
+    $stream = Machine::$files[$fd] ?? throw new RuntimeException("filelength of $fd, which isn't open");
+    $stat = fstat($stream);
+
+    return $stat === false ? -1 : $stat['size'];
+}
+
+function strlen_php(string $s): int
+{
+    return \strlen($s);
+}
+
+// ---------------------------------------------------------------- formatted output
+
+/**
+ * printf's formatting, over arguments that are ints (or doubles), where a %s one is an address of a C string.
+ *
+ * @param list<int|float> $arguments
+ */
+function format(int $format, array $arguments): string
+{
+    $template = Machine::$memory->readCString($format);
+    $next = 0;
+
+    return (string) preg_replace_callback('/%([-+ 0#]*)(\d+|\*)?(?:\.(\d+))?(hh|h|ll|l|z)?([diouxXcsp%])/', function (array $groups) use (&$next, $arguments): string
+    {
+        // NB: Groups that didn't take part are missing from the end, and empty in the middle
+        $m = array_pad($groups, 6, '');
+
+        if ($m[5] === '%')
+            return '%';
+
+        $width = $m[2];
+
+        if ($width === '*')
+            $width = (string) ($arguments[$next++] ?? 0);
+
+        $value = $arguments[$next++] ?? 0;
+        $flags = $m[1];
+        $left = str_contains($flags, '-');
+        $pad = str_contains($flags, '0') && !$left && $m[5] !== 's' ? '0' : ' ';
+
+        $text = match ($m[5])
+        {
+            'd', 'i' => (string) (int) $value,
+            'u' => (string) ((int) $value & 0xFFFFFFFF),
+            'o' => decoct((int) $value & 0xFFFFFFFF),
+            'x' => dechex((int) $value & 0xFFFFFFFF),
+            'X' => strtoupper(dechex((int) $value & 0xFFFFFFFF)),
+            'c' => chr((int) $value & 255),
+            'p' => '0x' . dechex((int) $value & 0xFFFFFFFF),
+            's' => $m[3] !== '' ? substr(Machine::$memory->readCString((int) $value), 0, (int) $m[3]) : Machine::$memory->readCString((int) $value),
+            default => ''
+        };
+
+        if (str_contains($flags, '+') && ($m[5] === 'd' || $m[5] === 'i') && (int) $value >= 0)
+            $text = "+$text";
+
+        $w = (int) $width;
+
+        if ($w > \strlen($text))
+        {
+            if ($left)
+                $text = str_pad($text, $w);
+            else if ($pad === '0' && ($text[0] === '-' || $text[0] === '+'))
+                $text = $text[0] . str_pad(substr($text, 1), $w - 1, '0', STR_PAD_LEFT);
+            else
+                $text = str_pad($text, $w, $pad, STR_PAD_LEFT);
+        }
+
+        return $text;
+    }, $template);
+}
+
+function print_out(string $text): void
+{
+    Machine::$output .= $text;
+
+    if (Machine::$echo)
+        fwrite(STDOUT, $text);
+}
+
+function printf(int $format, int|float ...$arguments): int
+{
+    $text = format($format, array_values($arguments));
+
+    print_out($text);
+
+    return \strlen($text);
+}
+
+function sprintf(int $to, int $format, int|float ...$arguments): int
+{
+    $text = format($format, array_values($arguments));
+
+    Machine::$memory->writeBytes($to, $text . "\0");
+
+    return \strlen($text);
 }

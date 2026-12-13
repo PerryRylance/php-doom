@@ -11,4 +11,5 @@ parameters:
     level: max
     paths:
         - build/php
+        - tests/Fixtures/wad/wadreport.php
     tmpDir: build/.phpstan-built

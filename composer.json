@@ -1,11 +1,13 @@
 {
     "autoload": {
         "psr-4": {
-            "PerryRylance\\PhpDoom\\": "includes/"
+            "PerryRylance\\PhpDoom\\": "includes/",
+            "Doom\\": "runtime/"
         },
         "files": [
             "runtime/arithmetic.php",
             "runtime/libc.php",
+            "runtime/memory.php",
             "runtime/platform.php"
         ]
     },
@@ -33,6 +35,7 @@
         "reference": "bash scripts/build-reference.sh",
         "compare": "php compare-traces.php",
         "reference:verify": "bash scripts/verify-reference.sh",
+        "verify:wad": "./vendor/bin/phpunit tests/Unit/Translate/WadTest.php",
         "build": [
             "@reduce",
             "@index",

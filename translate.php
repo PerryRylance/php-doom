@@ -31,6 +31,8 @@ $total = 0;
 /** @var array<string, list<string>> $failures reason => functions */
 $failures = [];
 
+$provided = 0;
+
 /** @var array<string, array{source: string, defines: list<string>, calls: list<string>}> $files file => its PHP and what it defines and calls */
 $files = [];
 
@@ -57,6 +59,16 @@ foreach ($directories as $directory)
 
         if (!is_array($json))
             throw new TransformException("$path is not a function");
+
+        /** @var array<string, mixed> $json */
+
+        // NB: A function written by hand in runtime/ (the platform layer: what is done with files, sockets and windows) is used as it is
+        if (function_exists('Doom\\' . $environment->functionName($json)))
+        {
+            $provided++;
+
+            continue;
+        }
 
         try
         {
@@ -121,7 +133,7 @@ foreach ($files as $file => $entry)
 
 $written = count($files);
 
-Log::info("Translated $translated of $total functions; wrote $written files to build/php/c");
+Log::info("Translated $translated of $total functions ($provided provided by hand); wrote $written files to build/php/c");
 
 uasort($failures, fn(array $a, array $b) => count($b) <=> count($a));
 

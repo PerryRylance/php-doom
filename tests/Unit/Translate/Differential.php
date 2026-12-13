@@ -50,7 +50,7 @@ final class Differential
      * @param list<string> $hidden functions that are translated, because others call them, but not driven themselves
      * @return array{list<string>, list<string>} what the native program printed, and what the PHP did
      */
-    public function run(array $functions, string $prelude, array $sources = [], array $arguments = [], ?string $php = null, string $setup = '', array $extra = [], array $exclusive = [], array $hidden = []): array
+    public function run(array $functions, string $prelude, array $sources = [], array $arguments = [], ?string $php = null, string|\Closure $setup = '', array $extra = [], array $exclusive = [], array $hidden = []): array
     {
         $this->extra = $extra;
         $this->exclusive = $exclusive;
@@ -76,6 +76,10 @@ final class Differential
         $file = tempnam(sys_get_temp_dir(), 'semantics') ?: throw new TransformException('No temp file');
         file_put_contents($file, $php ?? $source);
 
+        // NB: For looking at what was translated when a test fails
+        if (is_string(getenv('PHPDOOM_DUMP')) && getenv('PHPDOOM_DUMP') !== '')
+            file_put_contents((string) getenv('PHPDOOM_DUMP'), $php ?? $source);
+
         try
         {
             require $file;
@@ -85,7 +89,9 @@ final class Differential
             unlink($file);
         }
 
-        if ($setup !== '')
+        if ($setup instanceof \Closure)
+            $setup();
+        else if ($setup !== '')
             eval($setup);
 
         return [$native, $this->translated()];

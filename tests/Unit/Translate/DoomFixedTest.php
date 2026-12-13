@@ -121,6 +121,11 @@ class DoomFixedTest extends TestCase
             {
                 return 4096;
             }
+
+            public function sizes(): \PerryRylance\PhpDoom\Translate\Sizes
+            {
+                return new \PerryRylance\PhpDoom\Translate\Sizes(new \PerryRylance\PhpDoom\Layout\Layouts([]));
+            }
         };
 
         $source = $root . '/external/doom/linuxdoom-1.10/m_fixed.c';
