@@ -1,0 +1,8 @@
+.git
+.vscode
+vendor
+build/ast/*.json
+build/paths
+build/php/*.php
+.phpunit.result.cache
+docs

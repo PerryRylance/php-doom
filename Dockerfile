@@ -1,20 +1,51 @@
-RUN apt install php-cli clang libx11-dev libxext-dev && \
-	git submodule update --init --recursive
+# Builds the PHP-DOOM translation environment: PHP 8.5, a pinned clang, and the
+# AST dumps for the (patched) linuxdoom source.
+#
+# Prerequisite: the linuxdoom submodule must be checked out in the build context,
+# because a Docker build has no .git to clone it with:
+#
+#     git submodule update --init --recursive
+#     docker build -t php-doom .
+#     docker run --rm -it php-doom
+#
+# Ubuntu 24.04 is used because its clang-18 is the version the AST pipeline was
+# developed against. The JSON AST format changes between clang releases, so bump
+# CLANG_VERSION deliberately, not by accident.
 
-RUN cd external/doom/linuxdoom-1.10 && \
-	git apply ../../../patches/prep-doom.patch
+FROM ubuntu:24.04
 
-RUN for file in external/doom/linuxdoom-1.10/*.c; do \
-	base=$(basename "$file" .c) \
-	clang \
-		-g -Wall -Wno-implicit-int \
-		-DNORMALUNIX -DLINUX \
-		-Iexternal/doom/linuxdoom-1.10/include \
-		-I/usr/include \
-		-I/usr/include/x86_64-linux-gnu \
-		-I/usr/include/X11 \
-		-isystem $(clang -print-resource-dir)/include \
-		-Xclang -ast-dump=json \
-		-fsyntax-only \
-		"$file" > "build/ast/${base}.ast.json" \
-	done
+ARG CLANG_VERSION=18
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    CLANG=clang-${CLANG_VERSION}
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates curl git gnupg patch unzip software-properties-common \
+    && add-apt-repository -y ppa:ondrej/php \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+        php8.5-cli php8.5-xml php8.5-mbstring \
+        clang-${CLANG_VERSION} \
+        libx11-dev libxext-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /app
+
+# Dependencies first, so source edits don't bust the composer layer
+COPY composer.json composer.lock ./
+RUN composer install --no-interaction --no-scripts --no-autoloader
+
+COPY . .
+RUN composer dump-autoload --no-interaction
+
+# Fail early, and clearly, if the submodule was not checked out
+RUN test -f external/doom/linuxdoom-1.10/doomdef.h \
+    || (echo "linuxdoom submodule missing: run 'git submodule update --init --recursive' before building" >&2; exit 1)
+
+RUN bash scripts/prep-doom.sh \
+    && bash scripts/generate-asts.sh
+
+CMD ["php", "build.php"]
