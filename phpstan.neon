@@ -9,5 +9,6 @@ parameters:
         - tests
         - build.php
         - reduce.php
+        - index.php
         - doom.php
     tmpDir: build/.phpstan

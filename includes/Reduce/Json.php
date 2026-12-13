@@ -36,6 +36,19 @@ final class Json
         return $value;
     }
 
+    public static function optBool(stdClass $object, string $key): ?bool
+    {
+        if (!property_exists($object, $key))
+            return null;
+
+        $value = $object->$key;
+
+        if (!is_bool($value))
+            throw new TransformException("Expected '$key' to be a boolean");
+
+        return $value;
+    }
+
     public static function optInt(stdClass $object, string $key): ?int
     {
         if (!property_exists($object, $key))

@@ -129,6 +129,26 @@ What a consumer can rely on:
 
 Validated against the real source: for all 207,750 named declarations, the source file read at the resolved file and offset contains the declaration's name, and the resolved line is the line of that offset (`docs/prototypes/reduce-validation.php`).
 
+## Variable index (`build/index/variables.json`)
+
+`composer index` reads the reduced artefacts, one function body or initialiser at a time (75 MB peak), and writes one entry per variable: `key`, `name`, `scope`, `function`, `type`, `shape`, `tier` and `reasons`. It is the single place that decides which of the three homes a variable has.
+
+- **Scope** is `global` (external linkage: one variable program-wide, however many files declare it, keyed by name), `file-static` (keyed `<file>::<name>`, so the `static` `rcsid`s and the two `plr`s are different variables), `static-local`, `local` or `parameter`. Locals are keyed by their stable identity, as the same name is reused within a function.
+- **Shape** is `scalar` (integer, enum, pointer, function pointer, and so an array parameter), `array-of-scalars`, `array-of-records` or `record`, worked out through typedefs.
+- **Tier** follows "Where variables live": 1 for a scalar that doesn't escape, 2 for another shape that doesn't escape, 3 for anything that does. `reasons` says where, e.g. `address taken in M_NewGame`, `decays to a pointer in R_ClearDrawSegs`, `used as a whole in the initialiser of NewDef`. An escape in any translation unit counts everywhere.
+- **The rule is conservative by construction.** An array is only left alone where it is directly indexed, a struct only where it is directly accessed, copied or assigned; every other use counts as an escape. `sizeof` is not a use. Initialisers are analysed as well as bodies (`finecosine = finesine + FINEANGLES/4` is what makes `finesine` tier 3).
+- Unnamed parameters are left out, as nothing can refer to them. Variables from system headers are not indexed.
+
+Measured on linuxdoom (these supersede the approximate prototype counts above):
+
+| | scalars, tier 1 / 3 | arrays of scalars, 2 / 3 | arrays of structs, 2 / 3 | structs, 2 / 3 |
+|---|---|---|---|---|
+| globals (incl. file-static and static locals) | 597 / 42 | 156 / 62 | 6 / 43 | 3 / 39 |
+| locals | 1,420 / 17 | 7 / 36 | n/a | 2 / 27 |
+| parameters | 852 / 1 | | | |
+
+The 63 extra tier 2 global arrays over the prototype are the per-file `static const char rcsid[]`, which the prototype merged by name.
+
 ## Static analysis
 
 PHPStan (level `max`) runs over everything: the tests, our build code, and the PHP that the build generates. Everything is run through Docker.

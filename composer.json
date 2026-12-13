@@ -24,7 +24,8 @@
         ],
         "build": "php build.php",
         "doom": "php doom.php",
-        "reduce": "php -d memory_limit=256M reduce.php"
+        "reduce": "php -d memory_limit=256M reduce.php",
+        "index": "php -d memory_limit=256M index.php"
     },
     "require": {
         "remorhaz/php-json-path": "^0.8.1",
