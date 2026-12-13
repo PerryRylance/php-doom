@@ -8,3 +8,4 @@ build/php/*.php
 docs
 build/.phpstan
 build/index
+build/probes

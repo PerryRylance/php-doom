@@ -149,6 +149,21 @@ Measured on linuxdoom (these supersede the approximate prototype counts above):
 
 The 63 extra tier 2 global arrays over the prototype are the per-file `static const char rcsid[]`, which the prototype merged by name.
 
+## Struct layouts (`build/index/layouts.json`)
+
+`composer layout` asks clang for the size, alignment and every field's offset and size, for every struct and union in the declaration index (86 of them: 87 records less forward declarations, plus nested ones). Nothing about layout is computed by us, and nothing is guessed: on i386 a `double` or `long long` inside a struct is 4-byte aligned, which a hand-written alignment rule would get wrong for anyone used to x86-64.
+
+How: `ProbeGenerator` writes C files of `enum { phpdoom_3_size = sizeof(foo_t) }; enum { phpdoom_3_0_offset = __builtin_offsetof(foo_t, bar) };`, clang compiles them with `-ast-dump=json`, and `Layouter` reads the evaluated `ConstantExpr` values back. A field that doesn't exist is a compile error, not a missing number.
+
+- One entry per record: `id` (the record's stable identity), `type` (how C names it), `kind`, `size`, `align`, and `fields` with `name`, `offset`, `size`. Nested records have their own entries.
+- `type` is the C spelling used to ask: `struct tag` for a tagged record, the typedef's name for an anonymous one, and `__typeof__(((outer *) 0)->field)` for an unnamed record nested in another. Something that can be named no way at all is an error.
+- A record defined in a header is probed from one file that includes all of them. One defined in a `.c` file is only visible inside that file, so its probe includes the `.c` file and asks at the end.
+- Bit-fields are an error, because `offsetof` can't measure them. Doom has none.
+- The probes use the same flags as the ASTs (`scripts/clang-flags.sh`), so the two can't disagree about the target or the defines.
+- **Not covered: records declared inside a function**, which can't be named from outside. There are two: `InitExpand2` (`i_video.c`, platform code we hand-write) and `W_CheckNumForName` (`w_wad.c`, a 9-byte/two-int union used to compare lump names). The command lists them. The second is simple enough to translate directly when `w_wad` is done.
+
+Checked against sizes known independently of clang (`docs/prototypes/layout-validation.php`): all the WAD lump structs (`mapvertex_t` 4, `maplinedef_t` 14, `mapsector_t` 26, `mapthing_t` 10, ...), `state_t` 28, `lumpinfo_t` 20, `ticcmd_t` 8.
+
 ## Static analysis
 
 PHPStan (level `max`) runs over everything: the tests, our build code, and the PHP that the build generates. Everything is run through Docker.

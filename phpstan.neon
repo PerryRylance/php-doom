@@ -10,5 +10,6 @@ parameters:
         - build.php
         - reduce.php
         - index.php
+        - layout.php
         - doom.php
     tmpDir: build/.phpstan

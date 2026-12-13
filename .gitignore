@@ -8,3 +8,4 @@ build/php/*.php
 .phpunit.result.cache
 build/.phpstan/
 build/index/
+build/probes/

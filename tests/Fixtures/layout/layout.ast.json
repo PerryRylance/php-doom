@@ -1,0 +1,2280 @@
+{
+  "id": "0x5650bebd4518",
+  "kind": "TranslationUnitDecl",
+  "loc": {},
+  "range": {
+    "begin": {},
+    "end": {}
+  },
+  "inner": [
+    {
+      "id": "0x5650bebd4fe0",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__NSConstantString",
+      "type": {
+        "qualType": "struct __NSConstantString_tag"
+      },
+      "inner": [
+        {
+          "id": "0x5650bebd4db0",
+          "kind": "RecordType",
+          "type": {
+            "qualType": "struct __NSConstantString_tag"
+          },
+          "decl": {
+            "id": "0x5650bebd4d30",
+            "kind": "RecordDecl",
+            "name": "__NSConstantString_tag"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5650bebd5088",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_va_list",
+      "type": {
+        "qualType": "char *"
+      },
+      "inner": [
+        {
+          "id": "0x5650bebd5040",
+          "kind": "PointerType",
+          "type": {
+            "qualType": "char *"
+          },
+          "inner": [
+            {
+              "id": "0x5650bebd45c0",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "char"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5650bebd50e0",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 7,
+        "file": "tests/Fixtures/layout/types.h",
+        "line": 1,
+        "col": 8,
+        "tokLen": 9,
+        "includedFrom": {
+          "file": "tests/Fixtures/layout/layout.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 0,
+          "col": 1,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        },
+        "end": {
+          "offset": 7,
+          "col": 8,
+          "tokLen": 9,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        }
+      },
+      "name": "forward_s",
+      "tagUsed": "struct"
+    },
+    {
+      "id": "0x5650bebd5180",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 27,
+        "line": 3,
+        "col": 9,
+        "tokLen": 6,
+        "includedFrom": {
+          "file": "tests/Fixtures/layout/layout.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 27,
+          "col": 9,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        },
+        "end": {
+          "offset": 51,
+          "col": 33,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        }
+      },
+      "tagUsed": "struct",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x5650bebd5230",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 41,
+            "col": 23,
+            "tokLen": 1,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 36,
+              "col": 18,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 41,
+              "col": 23,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "c",
+          "type": {
+            "qualType": "char"
+          }
+        },
+        {
+          "id": "0x5650bebd5298",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 48,
+            "col": 30,
+            "tokLen": 1,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 44,
+              "col": 26,
+              "tokLen": 3,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 48,
+              "col": 30,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "i",
+          "type": {
+            "qualType": "int"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5650bebd5348",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 53,
+        "col": 35,
+        "tokLen": 8,
+        "includedFrom": {
+          "file": "tests/Fixtures/layout/layout.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 19,
+          "col": 1,
+          "tokLen": 7,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        },
+        "end": {
+          "offset": 53,
+          "col": 35,
+          "tokLen": 8,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        }
+      },
+      "isReferenced": true,
+      "name": "padded_t",
+      "type": {
+        "desugaredQualType": "padded_t",
+        "qualType": "struct padded_t"
+      },
+      "inner": [
+        {
+          "id": "0x5650bebd52f0",
+          "kind": "ElaboratedType",
+          "type": {
+            "qualType": "struct padded_t"
+          },
+          "ownedTagDecl": {
+            "id": "0x5650bebd5180",
+            "kind": "RecordDecl",
+            "name": ""
+          },
+          "inner": [
+            {
+              "id": "0x5650bebd5200",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "padded_t"
+              },
+              "decl": {
+                "id": "0x5650bebd5180",
+                "kind": "RecordDecl",
+                "name": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5650bebd53b8",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 71,
+        "line": 5,
+        "col": 8,
+        "tokLen": 8,
+        "includedFrom": {
+          "file": "tests/Fixtures/layout/layout.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 64,
+          "col": 1,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        },
+        "end": {
+          "offset": 125,
+          "col": 62,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        }
+      },
+      "name": "tagged_s",
+      "tagUsed": "struct",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x5650bebd5478",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 88,
+            "col": 25,
+            "tokLen": 1,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 82,
+              "col": 19,
+              "tokLen": 5,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 88,
+              "col": 25,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "a",
+          "type": {
+            "qualType": "short"
+          }
+        },
+        {
+          "id": "0x5650bec244b0",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 96,
+            "col": 33,
+            "tokLen": 1,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 91,
+              "col": 28,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 99,
+              "col": 36,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "b",
+          "type": {
+            "qualType": "char[3]"
+          }
+        },
+        {
+          "id": "0x5650bec245b8",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 119,
+            "col": 56,
+            "tokLen": 4,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 102,
+              "col": 39,
+              "tokLen": 6,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 119,
+              "col": 56,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "next",
+          "type": {
+            "qualType": "struct tagged_s *"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5650bec24608",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 137,
+        "line": 7,
+        "col": 9,
+        "tokLen": 6,
+        "includedFrom": {
+          "file": "tests/Fixtures/layout/layout.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 137,
+          "col": 9,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        },
+        "end": {
+          "offset": 164,
+          "col": 36,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        }
+      },
+      "tagUsed": "struct",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x5650bec246c8",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 153,
+            "col": 25,
+            "tokLen": 1,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 146,
+              "col": 18,
+              "tokLen": 6,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 153,
+              "col": 25,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "d",
+          "type": {
+            "qualType": "double"
+          }
+        },
+        {
+          "id": "0x5650bec24728",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 161,
+            "col": 33,
+            "tokLen": 1,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 156,
+              "col": 28,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 161,
+              "col": 33,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "c",
+          "type": {
+            "qualType": "char"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5650bec247d8",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 166,
+        "col": 38,
+        "tokLen": 9,
+        "includedFrom": {
+          "file": "tests/Fixtures/layout/layout.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 129,
+          "col": 1,
+          "tokLen": 7,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        },
+        "end": {
+          "offset": 166,
+          "col": 38,
+          "tokLen": 9,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        }
+      },
+      "name": "double_t_",
+      "type": {
+        "desugaredQualType": "double_t_",
+        "qualType": "struct double_t_"
+      },
+      "inner": [
+        {
+          "id": "0x5650bec24780",
+          "kind": "ElaboratedType",
+          "type": {
+            "qualType": "struct double_t_"
+          },
+          "ownedTagDecl": {
+            "id": "0x5650bec24608",
+            "kind": "RecordDecl",
+            "name": ""
+          },
+          "inner": [
+            {
+              "id": "0x5650bec24690",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "double_t_"
+              },
+              "decl": {
+                "id": "0x5650bec24608",
+                "kind": "RecordDecl",
+                "name": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5650bec24848",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 184,
+        "line": 9,
+        "col": 7,
+        "tokLen": 6,
+        "includedFrom": {
+          "file": "tests/Fixtures/layout/layout.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 178,
+          "col": 1,
+          "tokLen": 5,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        },
+        "end": {
+          "offset": 211,
+          "col": 34,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        }
+      },
+      "name": "both_u",
+      "tagUsed": "union",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x5650bec24990",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 198,
+            "col": 21,
+            "tokLen": 1,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 193,
+              "col": 16,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 201,
+              "col": 24,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "c",
+          "type": {
+            "qualType": "char[5]"
+          }
+        },
+        {
+          "id": "0x5650bec249f8",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 208,
+            "col": 31,
+            "tokLen": 1,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 204,
+              "col": 27,
+              "tokLen": 3,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 208,
+              "col": 31,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "i",
+          "type": {
+            "qualType": "int"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5650bec24a48",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 223,
+        "line": 11,
+        "col": 9,
+        "tokLen": 6,
+        "includedFrom": {
+          "file": "tests/Fixtures/layout/layout.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 223,
+          "col": 9,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        },
+        "end": {
+          "offset": 434,
+          "line": 20,
+          "col": 1,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        }
+      },
+      "tagUsed": "struct",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x5650bec24b08",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 240,
+            "line": 13,
+            "col": 9,
+            "tokLen": 4,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 236,
+              "col": 5,
+              "tokLen": 3,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 240,
+              "col": 9,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "kind",
+          "type": {
+            "qualType": "int"
+          }
+        },
+        {
+          "id": "0x5650bec24b58",
+          "kind": "RecordDecl",
+          "loc": {
+            "offset": 250,
+            "line": 14,
+            "col": 5,
+            "tokLen": 5,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 250,
+              "col": 5,
+              "tokLen": 5,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 276,
+              "col": 31,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "tagUsed": "union",
+          "completeDefinition": true,
+          "inner": [
+            {
+              "id": "0x5650bec24c18",
+              "kind": "FieldDecl",
+              "loc": {
+                "offset": 262,
+                "col": 17,
+                "tokLen": 1,
+                "includedFrom": {
+                  "file": "tests/Fixtures/layout/layout.c"
+                }
+              },
+              "range": {
+                "begin": {
+                  "offset": 258,
+                  "col": 13,
+                  "tokLen": 3,
+                  "includedFrom": {
+                    "file": "tests/Fixtures/layout/layout.c"
+                  }
+                },
+                "end": {
+                  "offset": 262,
+                  "col": 17,
+                  "tokLen": 1,
+                  "includedFrom": {
+                    "file": "tests/Fixtures/layout/layout.c"
+                  }
+                }
+              },
+              "name": "i",
+              "type": {
+                "qualType": "int"
+              }
+            },
+            {
+              "id": "0x5650bec24cc8",
+              "kind": "FieldDecl",
+              "loc": {
+                "offset": 270,
+                "col": 25,
+                "tokLen": 1,
+                "includedFrom": {
+                  "file": "tests/Fixtures/layout/layout.c"
+                }
+              },
+              "range": {
+                "begin": {
+                  "offset": 265,
+                  "col": 20,
+                  "tokLen": 4,
+                  "includedFrom": {
+                    "file": "tests/Fixtures/layout/layout.c"
+                  }
+                },
+                "end": {
+                  "offset": 273,
+                  "col": 28,
+                  "tokLen": 1,
+                  "includedFrom": {
+                    "file": "tests/Fixtures/layout/layout.c"
+                  }
+                }
+              },
+              "name": "c",
+              "type": {
+                "qualType": "char[3]"
+              }
+            }
+          ]
+        },
+        {
+          "id": "0x5650bec24d78",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 278,
+            "col": 33,
+            "tokLen": 1,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 250,
+              "col": 5,
+              "tokLen": 5,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 278,
+              "col": 33,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "u",
+          "type": {
+            "desugaredQualType": "union nested_t::(unnamed at tests/Fixtures/layout/types.h:14:5)",
+            "qualType": "union (unnamed union at tests/Fixtures/layout/types.h:14:5)"
+          }
+        },
+        {
+          "id": "0x5650bec24dc8",
+          "kind": "RecordDecl",
+          "loc": {
+            "offset": 292,
+            "line": 15,
+            "col": 12,
+            "tokLen": 7,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 285,
+              "col": 5,
+              "tokLen": 6,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 320,
+              "col": 40,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "parentDeclContextId": "0x5650bebd4518",
+          "name": "inner_s",
+          "tagUsed": "struct",
+          "completeDefinition": true,
+          "inner": [
+            {
+              "id": "0x5650bec24e98",
+              "kind": "FieldDecl",
+              "loc": {
+                "offset": 308,
+                "col": 28,
+                "tokLen": 1,
+                "includedFrom": {
+                  "file": "tests/Fixtures/layout/layout.c"
+                }
+              },
+              "range": {
+                "begin": {
+                  "offset": 302,
+                  "col": 22,
+                  "tokLen": 5,
+                  "includedFrom": {
+                    "file": "tests/Fixtures/layout/layout.c"
+                  }
+                },
+                "end": {
+                  "offset": 308,
+                  "col": 28,
+                  "tokLen": 1,
+                  "includedFrom": {
+                    "file": "tests/Fixtures/layout/layout.c"
+                  }
+                }
+              },
+              "name": "x",
+              "type": {
+                "qualType": "short"
+              }
+            },
+            {
+              "id": "0x5650bec24f00",
+              "kind": "FieldDecl",
+              "loc": {
+                "offset": 317,
+                "col": 37,
+                "tokLen": 1,
+                "includedFrom": {
+                  "file": "tests/Fixtures/layout/layout.c"
+                }
+              },
+              "range": {
+                "begin": {
+                  "offset": 311,
+                  "col": 31,
+                  "tokLen": 5,
+                  "includedFrom": {
+                    "file": "tests/Fixtures/layout/layout.c"
+                  }
+                },
+                "end": {
+                  "offset": 317,
+                  "col": 37,
+                  "tokLen": 1,
+                  "includedFrom": {
+                    "file": "tests/Fixtures/layout/layout.c"
+                  }
+                }
+              },
+              "name": "y",
+              "type": {
+                "qualType": "short"
+              }
+            }
+          ]
+        },
+        {
+          "id": "0x5650bec24fa8",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 322,
+            "col": 42,
+            "tokLen": 5,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 285,
+              "col": 5,
+              "tokLen": 6,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 322,
+              "col": 42,
+              "tokLen": 5,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "named",
+          "type": {
+            "qualType": "struct inner_s"
+          }
+        },
+        {
+          "id": "0x5650bec25070",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 342,
+            "line": 16,
+            "col": 14,
+            "tokLen": 6,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 333,
+              "col": 5,
+              "tokLen": 8,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 342,
+              "col": 14,
+              "tokLen": 6,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "padded",
+          "type": {
+            "qualType": "padded_t",
+            "typeAliasDeclId": "0x5650bebd5348"
+          }
+        },
+        {
+          "id": "0x5650bec25200",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 363,
+            "line": 17,
+            "col": 14,
+            "tokLen": 5,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 354,
+              "col": 5,
+              "tokLen": 8,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 370,
+              "col": 21,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "array",
+          "type": {
+            "qualType": "padded_t[3]"
+          }
+        },
+        {
+          "id": "0x5650bec25250",
+          "kind": "EnumDecl",
+          "loc": {
+            "offset": 377,
+            "line": 18,
+            "col": 5,
+            "tokLen": 4,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 377,
+              "col": 5,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 398,
+              "col": 26,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "inner": [
+            {
+              "id": "0x5650bec25310",
+              "kind": "EnumConstantDecl",
+              "loc": {
+                "offset": 384,
+                "col": 12,
+                "tokLen": 5,
+                "includedFrom": {
+                  "file": "tests/Fixtures/layout/layout.c"
+                }
+              },
+              "range": {
+                "begin": {
+                  "offset": 384,
+                  "col": 12,
+                  "tokLen": 5,
+                  "includedFrom": {
+                    "file": "tests/Fixtures/layout/layout.c"
+                  }
+                },
+                "end": {
+                  "offset": 384,
+                  "col": 12,
+                  "tokLen": 5,
+                  "includedFrom": {
+                    "file": "tests/Fixtures/layout/layout.c"
+                  }
+                }
+              },
+              "name": "FIRST",
+              "type": {
+                "qualType": "int"
+              }
+            },
+            {
+              "id": "0x5650bec25368",
+              "kind": "EnumConstantDecl",
+              "loc": {
+                "offset": 391,
+                "col": 19,
+                "tokLen": 6,
+                "includedFrom": {
+                  "file": "tests/Fixtures/layout/layout.c"
+                }
+              },
+              "range": {
+                "begin": {
+                  "offset": 391,
+                  "col": 19,
+                  "tokLen": 6,
+                  "includedFrom": {
+                    "file": "tests/Fixtures/layout/layout.c"
+                  }
+                },
+                "end": {
+                  "offset": 391,
+                  "col": 19,
+                  "tokLen": 6,
+                  "includedFrom": {
+                    "file": "tests/Fixtures/layout/layout.c"
+                  }
+                }
+              },
+              "name": "SECOND",
+              "type": {
+                "qualType": "int"
+              }
+            }
+          ]
+        },
+        {
+          "id": "0x5650bec31ee0",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 400,
+            "col": 28,
+            "tokLen": 5,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 377,
+              "col": 5,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 400,
+              "col": 28,
+              "tokLen": 5,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "which",
+          "type": {
+            "desugaredQualType": "enum nested_t::(unnamed at tests/Fixtures/layout/types.h:18:5)",
+            "qualType": "enum (unnamed enum at tests/Fixtures/layout/types.h:18:5)"
+          }
+        },
+        {
+          "id": "0x5650bec320b8",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 418,
+            "line": 19,
+            "col": 12,
+            "tokLen": 8,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 411,
+              "col": 5,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 431,
+              "col": 25,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "callback",
+          "type": {
+            "qualType": "void (*)(int)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5650bec32168",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 436,
+        "line": 20,
+        "col": 3,
+        "tokLen": 8,
+        "includedFrom": {
+          "file": "tests/Fixtures/layout/layout.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 215,
+          "line": 11,
+          "col": 1,
+          "tokLen": 7,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        },
+        "end": {
+          "offset": 436,
+          "line": 20,
+          "col": 3,
+          "tokLen": 8,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        }
+      },
+      "isReferenced": true,
+      "name": "nested_t",
+      "type": {
+        "desugaredQualType": "nested_t",
+        "qualType": "struct nested_t"
+      },
+      "inner": [
+        {
+          "id": "0x5650bec32110",
+          "kind": "ElaboratedType",
+          "type": {
+            "qualType": "struct nested_t"
+          },
+          "ownedTagDecl": {
+            "id": "0x5650bec24a48",
+            "kind": "RecordDecl",
+            "name": ""
+          },
+          "inner": [
+            {
+              "id": "0x5650bec24ad0",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "nested_t"
+              },
+              "decl": {
+                "id": "0x5650bec24a48",
+                "kind": "RecordDecl",
+                "name": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5650bec321d8",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 455,
+        "line": 22,
+        "col": 9,
+        "tokLen": 6,
+        "includedFrom": {
+          "file": "tests/Fixtures/layout/layout.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 455,
+          "col": 9,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        },
+        "end": {
+          "offset": 488,
+          "col": 42,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        }
+      },
+      "tagUsed": "struct",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x5650bec32298",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 474,
+            "col": 28,
+            "tokLen": 4,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 464,
+              "col": 18,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 474,
+              "col": 28,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "wide",
+          "type": {
+            "qualType": "long long"
+          }
+        },
+        {
+          "id": "0x5650bec322f8",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 485,
+            "col": 39,
+            "tokLen": 1,
+            "includedFrom": {
+              "file": "tests/Fixtures/layout/layout.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 480,
+              "col": 34,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            },
+            "end": {
+              "offset": 485,
+              "col": 39,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "tests/Fixtures/layout/layout.c"
+              }
+            }
+          },
+          "name": "c",
+          "type": {
+            "qualType": "char"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5650bec323a8",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 490,
+        "col": 44,
+        "tokLen": 6,
+        "includedFrom": {
+          "file": "tests/Fixtures/layout/layout.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 447,
+          "col": 1,
+          "tokLen": 7,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        },
+        "end": {
+          "offset": 490,
+          "col": 44,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "tests/Fixtures/layout/layout.c"
+          }
+        }
+      },
+      "name": "wide_t",
+      "type": {
+        "desugaredQualType": "wide_t",
+        "qualType": "struct wide_t"
+      },
+      "inner": [
+        {
+          "id": "0x5650bec32350",
+          "kind": "ElaboratedType",
+          "type": {
+            "qualType": "struct wide_t"
+          },
+          "ownedTagDecl": {
+            "id": "0x5650bec321d8",
+            "kind": "RecordDecl",
+            "name": ""
+          },
+          "inner": [
+            {
+              "id": "0x5650bec32260",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "wide_t"
+              },
+              "decl": {
+                "id": "0x5650bec321d8",
+                "kind": "RecordDecl",
+                "name": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5650bec32418",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 28,
+        "file": "tests/Fixtures/layout/layout.c",
+        "line": 3,
+        "col": 9,
+        "tokLen": 6
+      },
+      "range": {
+        "begin": {
+          "offset": 28,
+          "col": 9,
+          "tokLen": 6
+        },
+        "end": {
+          "offset": 60,
+          "col": 41,
+          "tokLen": 1
+        }
+      },
+      "tagUsed": "struct",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x5650bec324d0",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 42,
+            "col": 23,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 37,
+              "col": 18,
+              "tokLen": 4
+            },
+            "end": {
+              "offset": 42,
+              "col": 23,
+              "tokLen": 3
+            }
+          },
+          "name": "tag",
+          "type": {
+            "qualType": "char"
+          }
+        },
+        {
+          "id": "0x5650bec32538",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 53,
+            "col": 34,
+            "tokLen": 5
+          },
+          "range": {
+            "begin": {
+              "offset": 47,
+              "col": 28,
+              "tokLen": 5
+            },
+            "end": {
+              "offset": 53,
+              "col": 34,
+              "tokLen": 5
+            }
+          },
+          "name": "value",
+          "type": {
+            "qualType": "short"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5650bec325e8",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 62,
+        "col": 43,
+        "tokLen": 11
+      },
+      "range": {
+        "begin": {
+          "offset": 20,
+          "col": 1,
+          "tokLen": 7
+        },
+        "end": {
+          "offset": 62,
+          "col": 43,
+          "tokLen": 11
+        }
+      },
+      "isReferenced": true,
+      "name": "in_c_file_t",
+      "type": {
+        "desugaredQualType": "in_c_file_t",
+        "qualType": "struct in_c_file_t"
+      },
+      "inner": [
+        {
+          "id": "0x5650bec32590",
+          "kind": "ElaboratedType",
+          "type": {
+            "qualType": "struct in_c_file_t"
+          },
+          "ownedTagDecl": {
+            "id": "0x5650bec32418",
+            "kind": "RecordDecl",
+            "name": ""
+          },
+          "inner": [
+            {
+              "id": "0x5650bec324a0",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "in_c_file_t"
+              },
+              "decl": {
+                "id": "0x5650bec32418",
+                "kind": "RecordDecl",
+                "name": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5650bec326d0",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 88,
+        "line": 5,
+        "col": 13,
+        "tokLen": 9
+      },
+      "range": {
+        "begin": {
+          "offset": 76,
+          "col": 1,
+          "tokLen": 11
+        },
+        "end": {
+          "offset": 88,
+          "col": 13,
+          "tokLen": 9
+        }
+      },
+      "name": "in_c_file",
+      "mangledName": "in_c_file",
+      "type": {
+        "qualType": "in_c_file_t",
+        "typeAliasDeclId": "0x5650bec325e8"
+      }
+    },
+    {
+      "id": "0x5650bec32790",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 108,
+        "line": 6,
+        "col": 10,
+        "tokLen": 6
+      },
+      "range": {
+        "begin": {
+          "offset": 99,
+          "col": 1,
+          "tokLen": 8
+        },
+        "end": {
+          "offset": 108,
+          "col": 10,
+          "tokLen": 6
+        }
+      },
+      "name": "padded",
+      "mangledName": "padded",
+      "type": {
+        "qualType": "padded_t",
+        "typeAliasDeclId": "0x5650bebd5348"
+      }
+    },
+    {
+      "id": "0x5650bec32870",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 125,
+        "line": 7,
+        "col": 10,
+        "tokLen": 6
+      },
+      "range": {
+        "begin": {
+          "offset": 116,
+          "col": 1,
+          "tokLen": 8
+        },
+        "end": {
+          "offset": 125,
+          "col": 10,
+          "tokLen": 6
+        }
+      },
+      "name": "nested",
+      "mangledName": "nested",
+      "type": {
+        "qualType": "nested_t",
+        "typeAliasDeclId": "0x5650bec32168"
+      }
+    },
+    {
+      "id": "0x5650bec329c8",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 138,
+        "line": 9,
+        "col": 5,
+        "tokLen": 26
+      },
+      "range": {
+        "begin": {
+          "offset": 134,
+          "col": 1,
+          "tokLen": 3
+        },
+        "end": {
+          "offset": 273,
+          "line": 16,
+          "col": 1,
+          "tokLen": 1
+        }
+      },
+      "name": "function_with_local_record",
+      "mangledName": "function_with_local_record",
+      "type": {
+        "qualType": "int (int)"
+      },
+      "inner": [
+        {
+          "id": "0x5650bec328f0",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 169,
+            "line": 9,
+            "col": 36,
+            "tokLen": 1
+          },
+          "range": {
+            "begin": {
+              "offset": 165,
+              "col": 32,
+              "tokLen": 3
+            },
+            "end": {
+              "offset": 169,
+              "col": 36,
+              "tokLen": 1
+            }
+          },
+          "isUsed": true,
+          "name": "x",
+          "type": {
+            "qualType": "int"
+          }
+        },
+        {
+          "id": "0x5650bec33488",
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 172,
+              "line": 10,
+              "col": 1,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 273,
+              "line": 16,
+              "col": 1,
+              "tokLen": 1
+            }
+          },
+          "fpoptions": {
+            "FPEvalMethod": 2
+          },
+          "inner": [
+            {
+              "id": "0x5650bec32de8",
+              "kind": "DeclStmt",
+              "range": {
+                "begin": {
+                  "offset": 178,
+                  "line": 11,
+                  "col": 5,
+                  "tokLen": 5
+                },
+                "end": {
+                  "offset": 218,
+                  "col": 45,
+                  "tokLen": 1
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x5650bec32a78",
+                  "kind": "RecordDecl",
+                  "loc": {
+                    "offset": 178,
+                    "col": 5,
+                    "tokLen": 5
+                  },
+                  "range": {
+                    "begin": {
+                      "offset": 178,
+                      "col": 5,
+                      "tokLen": 5
+                    },
+                    "end": {
+                      "offset": 211,
+                      "col": 38,
+                      "tokLen": 1
+                    }
+                  },
+                  "tagUsed": "union",
+                  "completeDefinition": true,
+                  "inner": [
+                    {
+                      "id": "0x5650bec32bc0",
+                      "kind": "FieldDecl",
+                      "loc": {
+                        "offset": 191,
+                        "col": 18,
+                        "tokLen": 1
+                      },
+                      "range": {
+                        "begin": {
+                          "offset": 186,
+                          "col": 13,
+                          "tokLen": 4
+                        },
+                        "end": {
+                          "offset": 194,
+                          "col": 21,
+                          "tokLen": 1
+                        }
+                      },
+                      "name": "s",
+                      "type": {
+                        "qualType": "char[9]"
+                      }
+                    },
+                    {
+                      "id": "0x5650bec32cb8",
+                      "kind": "FieldDecl",
+                      "loc": {
+                        "offset": 201,
+                        "col": 28,
+                        "tokLen": 5
+                      },
+                      "range": {
+                        "begin": {
+                          "offset": 197,
+                          "col": 24,
+                          "tokLen": 3
+                        },
+                        "end": {
+                          "offset": 208,
+                          "col": 35,
+                          "tokLen": 1
+                        }
+                      },
+                      "isReferenced": true,
+                      "name": "words",
+                      "type": {
+                        "qualType": "int[2]"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "0x5650bec32d68",
+                  "kind": "VarDecl",
+                  "loc": {
+                    "offset": 213,
+                    "col": 40,
+                    "tokLen": 5
+                  },
+                  "range": {
+                    "begin": {
+                      "offset": 178,
+                      "col": 5,
+                      "tokLen": 5
+                    },
+                    "end": {
+                      "offset": 213,
+                      "col": 40,
+                      "tokLen": 5
+                    }
+                  },
+                  "isUsed": true,
+                  "name": "local",
+                  "type": {
+                    "desugaredQualType": "union (unnamed at tests/Fixtures/layout/layout.c:11:5)",
+                    "qualType": "union (unnamed union at tests/Fixtures/layout/layout.c:11:5)"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "0x5650bec33338",
+              "kind": "BinaryOperator",
+              "range": {
+                "begin": {
+                  "offset": 225,
+                  "line": 13,
+                  "col": 5,
+                  "tokLen": 5
+                },
+                "end": {
+                  "offset": 242,
+                  "col": 22,
+                  "tokLen": 1
+                }
+              },
+              "type": {
+                "qualType": "int"
+              },
+              "valueCategory": "prvalue",
+              "opcode": "=",
+              "inner": [
+                {
+                  "id": "0x5650bec32eb8",
+                  "kind": "ArraySubscriptExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 225,
+                      "col": 5,
+                      "tokLen": 5
+                    },
+                    "end": {
+                      "offset": 238,
+                      "col": 18,
+                      "tokLen": 1
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "lvalue",
+                  "inner": [
+                    {
+                      "id": "0x5650bec32ea0",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 225,
+                          "col": 5,
+                          "tokLen": 5
+                        },
+                        "end": {
+                          "offset": 231,
+                          "col": 11,
+                          "tokLen": 5
+                        }
+                      },
+                      "type": {
+                        "qualType": "int *"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "ArrayToPointerDecay",
+                      "inner": [
+                        {
+                          "id": "0x5650bec32e20",
+                          "kind": "MemberExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 225,
+                              "col": 5,
+                              "tokLen": 5
+                            },
+                            "end": {
+                              "offset": 231,
+                              "col": 11,
+                              "tokLen": 5
+                            }
+                          },
+                          "type": {
+                            "qualType": "int[2]"
+                          },
+                          "valueCategory": "lvalue",
+                          "name": "words",
+                          "isArrow": false,
+                          "referencedMemberDecl": "0x5650bec32cb8",
+                          "inner": [
+                            {
+                              "id": "0x5650bec32e00",
+                              "kind": "DeclRefExpr",
+                              "range": {
+                                "begin": {
+                                  "offset": 225,
+                                  "col": 5,
+                                  "tokLen": 5
+                                },
+                                "end": {
+                                  "offset": 225,
+                                  "col": 5,
+                                  "tokLen": 5
+                                }
+                              },
+                              "type": {
+                                "desugaredQualType": "union (unnamed at tests/Fixtures/layout/layout.c:11:5)",
+                                "qualType": "union (unnamed union at tests/Fixtures/layout/layout.c:11:5)"
+                              },
+                              "valueCategory": "lvalue",
+                              "referencedDecl": {
+                                "id": "0x5650bec32d68",
+                                "kind": "VarDecl",
+                                "name": "local",
+                                "type": {
+                                  "desugaredQualType": "union (unnamed at tests/Fixtures/layout/layout.c:11:5)",
+                                  "qualType": "union (unnamed union at tests/Fixtures/layout/layout.c:11:5)"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x5650bec32e50",
+                      "kind": "IntegerLiteral",
+                      "range": {
+                        "begin": {
+                          "offset": 237,
+                          "col": 17,
+                          "tokLen": 1
+                        },
+                        "end": {
+                          "offset": 237,
+                          "col": 17,
+                          "tokLen": 1
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "prvalue",
+                      "value": "0"
+                    }
+                  ]
+                },
+                {
+                  "id": "0x5650bec33320",
+                  "kind": "ImplicitCastExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 242,
+                      "col": 22,
+                      "tokLen": 1
+                    },
+                    "end": {
+                      "offset": 242,
+                      "col": 22,
+                      "tokLen": 1
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "castKind": "LValueToRValue",
+                  "inner": [
+                    {
+                      "id": "0x5650bec33300",
+                      "kind": "DeclRefExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 242,
+                          "col": 22,
+                          "tokLen": 1
+                        },
+                        "end": {
+                          "offset": 242,
+                          "col": 22,
+                          "tokLen": 1
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "lvalue",
+                      "referencedDecl": {
+                        "id": "0x5650bec328f0",
+                        "kind": "ParmVarDecl",
+                        "name": "x",
+                        "type": {
+                          "qualType": "int"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "0x5650bec33478",
+              "kind": "ReturnStmt",
+              "range": {
+                "begin": {
+                  "offset": 250,
+                  "line": 15,
+                  "col": 5,
+                  "tokLen": 6
+                },
+                "end": {
+                  "offset": 270,
+                  "col": 25,
+                  "tokLen": 1
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x5650bec33460",
+                  "kind": "ImplicitCastExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 257,
+                      "col": 12,
+                      "tokLen": 5
+                    },
+                    "end": {
+                      "offset": 270,
+                      "col": 25,
+                      "tokLen": 1
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "castKind": "LValueToRValue",
+                  "inner": [
+                    {
+                      "id": "0x5650bec33440",
+                      "kind": "ArraySubscriptExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 257,
+                          "col": 12,
+                          "tokLen": 5
+                        },
+                        "end": {
+                          "offset": 270,
+                          "col": 25,
+                          "tokLen": 1
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "lvalue",
+                      "inner": [
+                        {
+                          "id": "0x5650bec33428",
+                          "kind": "ImplicitCastExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 257,
+                              "col": 12,
+                              "tokLen": 5
+                            },
+                            "end": {
+                              "offset": 263,
+                              "col": 18,
+                              "tokLen": 5
+                            }
+                          },
+                          "type": {
+                            "qualType": "int *"
+                          },
+                          "valueCategory": "prvalue",
+                          "castKind": "ArrayToPointerDecay",
+                          "inner": [
+                            {
+                              "id": "0x5650bec333d8",
+                              "kind": "MemberExpr",
+                              "range": {
+                                "begin": {
+                                  "offset": 257,
+                                  "col": 12,
+                                  "tokLen": 5
+                                },
+                                "end": {
+                                  "offset": 263,
+                                  "col": 18,
+                                  "tokLen": 5
+                                }
+                              },
+                              "type": {
+                                "qualType": "int[2]"
+                              },
+                              "valueCategory": "lvalue",
+                              "name": "words",
+                              "isArrow": false,
+                              "referencedMemberDecl": "0x5650bec32cb8",
+                              "inner": [
+                                {
+                                  "id": "0x5650bec333b8",
+                                  "kind": "DeclRefExpr",
+                                  "range": {
+                                    "begin": {
+                                      "offset": 257,
+                                      "col": 12,
+                                      "tokLen": 5
+                                    },
+                                    "end": {
+                                      "offset": 257,
+                                      "col": 12,
+                                      "tokLen": 5
+                                    }
+                                  },
+                                  "type": {
+                                    "desugaredQualType": "union (unnamed at tests/Fixtures/layout/layout.c:11:5)",
+                                    "qualType": "union (unnamed union at tests/Fixtures/layout/layout.c:11:5)"
+                                  },
+                                  "valueCategory": "lvalue",
+                                  "referencedDecl": {
+                                    "id": "0x5650bec32d68",
+                                    "kind": "VarDecl",
+                                    "name": "local",
+                                    "type": {
+                                      "desugaredQualType": "union (unnamed at tests/Fixtures/layout/layout.c:11:5)",
+                                      "qualType": "union (unnamed union at tests/Fixtures/layout/layout.c:11:5)"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "0x5650bec33408",
+                          "kind": "IntegerLiteral",
+                          "range": {
+                            "begin": {
+                              "offset": 269,
+                              "col": 24,
+                              "tokLen": 1
+                            },
+                            "end": {
+                              "offset": 269,
+                              "col": 24,
+                              "tokLen": 1
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "prvalue",
+                          "value": "1"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

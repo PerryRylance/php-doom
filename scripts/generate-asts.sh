@@ -8,8 +8,7 @@
 # TARGET   target triple (default: i386-linux-gnu). See docs/CONVENTIONS.md:
 #          the whole project uses a 32-bit ABI, do not change this lightly.
 #
-# NB: Don't add -I paths for system headers. Clang picks the multiarch include
-# directory from the target, and a hardcoded x86_64 one gives wrong layouts.
+# The target, defines and include paths come from scripts/clang-flags.sh, which the layout probes share.
 #
 set -euo pipefail
 
@@ -23,7 +22,8 @@ SRC="external/doom/linuxdoom-1.10"
 
 mkdir -p "$AST_DIR"
 
-RESOURCE_DIR="$("$CLANG" -print-resource-dir)"
+export CLANG TARGET
+mapfile -t FLAGS < <("$ROOT/scripts/clang-flags.sh")
 
 echo "Using $("$CLANG" --version | head -n 1), target $TARGET"
 
@@ -44,11 +44,8 @@ for file in "$SRC"/*.c; do
     # NB: clang exits non-zero on semantic errors even when it has dumped a usable AST,
     # so judge the result by what was written rather than by the exit code alone.
     if ! "$CLANG" \
-        --target="$TARGET" \
-        -g -Wall -Wno-implicit-int \
-        -DNORMALUNIX -DLINUX \
-        -I"$SRC/include" \
-        -isystem "$RESOURCE_DIR/include" \
+        "${FLAGS[@]}" \
+        -g -Wall \
         -Xclang -ast-dump=json \
         -fsyntax-only \
         "$file" > "$AST_DIR/$base.ast.json"; then
