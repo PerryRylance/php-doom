@@ -14,6 +14,7 @@ final readonly class DataImage
      * @param int $end first free address after the data
      * @param array<int, string> $chunks only the parts with something in them, by address (the rest of $image is zeros)
      * @param array<string, true> $functions the functions that data points at
+     * @param array<string, int> $strings every string literal in the segment (from the data and from function bodies), and its address
      */
     public function __construct(
         public array $addresses,
@@ -21,6 +22,7 @@ final readonly class DataImage
         public string $image,
         public int $end,
         public array $chunks,
-        public array $functions
+        public array $functions,
+        public array $strings = []
     ) {}
 }

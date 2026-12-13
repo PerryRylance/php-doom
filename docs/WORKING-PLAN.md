@@ -69,7 +69,7 @@ Constraints that follow from this:
 
 ## Phase 6: Vertical slice, then widen
 Once we're past the above we can start building, vertically rather than layer by layer, running something at each step:
-21. `m_fixed`, `tables`, `m_random`, with typed-expression emission that inserts int32/uint32 wrapping from clang's types and implicit casts.
+21. ~~`m_fixed`, `tables`, `m_random`, with typed-expression emission that inserts int32/uint32 wrapping from clang's types and implicit casts.~~ Done: the translator core (`includes/Translate/`, `translate.php`, `composer translate`), the semantics suite against the compiler, and the leaf functions checked against the original. `m_fixed`, `m_random`, `tables`, `m_swap`, `r_sky` and `i_main` translate; 139 of 715 functions translate so far, and the rest are listed by reason each time it runs. See `docs/CONVENTIONS.md`, "The translator". Also changed the data stage to intern function-body string literals and write `build/index/globals.json` and `strings.json`.
 22. `w_wad` and `z_zone`, reading a real WAD.
 23. The renderer (`r_*`), pointing at the harness.
 24. Game logic (`p_*`, `g_*`, `d_*`, and so on).

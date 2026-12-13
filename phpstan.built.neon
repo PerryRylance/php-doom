@@ -1,6 +1,12 @@
 # Analyses the PHP that the build generates (build/php), so run the build first.
 # Held to the same level as our own code, and with no baseline: generated code
 # must be clean, so a problem here is a bug in the translator.
+services:
+    -
+        class: PerryRylance\PhpDoom\Analyse\GlobalsTypeExtension
+        tags:
+            - phpstan.broker.expressionTypeResolverExtension
+
 parameters:
     level: max
     paths:

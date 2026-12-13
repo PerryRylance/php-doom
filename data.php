@@ -7,6 +7,7 @@ use PerryRylance\PhpDoom\Globals\FunctionTable;
 use PerryRylance\PhpDoom\Globals\GlobalCollector;
 use PerryRylance\PhpDoom\Globals\GlobalNames;
 use PerryRylance\PhpDoom\Globals\ImageBuilder;
+use PerryRylance\PhpDoom\Globals\StringCollector;
 use PerryRylance\PhpDoom\Globals\ValueTypes;
 use PerryRylance\PhpDoom\Layout\ConstantEvaluator;
 use PerryRylance\PhpDoom\Layout\Layouts;
@@ -27,7 +28,8 @@ foreach (glob('build/index/functions/*/*.json') ?: [] as $file)
 if ($functionNames === [])
     throw new TransformException('There are no functions in build/index/functions. Has the reduce stage been run?');
 
-$image = (new ImageBuilder(new FunctionTable($functionNames)))->build($match);
+$literals = (new StringCollector())->collect('build/index/functions');
+$image = (new ImageBuilder(new FunctionTable($functionNames)))->build($match, $literals);
 
 Log::info(sprintf(
     'Placed %d globals in memory: %d bytes of data, to address %d. %d initial values for the others, %d functions pointed at',
@@ -45,6 +47,24 @@ $names = new GlobalNames([
 
 if (!is_dir('build/php') && !mkdir('build/php', 0777, true))
     throw new TransformException("Couldn't make build/php");
+
+// NB: What the translator needs to know about the program's data, so that it doesn't have to work it out again
+$known = [];
+
+foreach (array_merge(array_map(fn($d) => $d->variable, array_values($match->data))) as $variable)
+    if ($variable->scope !== \PerryRylance\PhpDoom\Index\Scope::Local && $variable->scope !== \PerryRylance\PhpDoom\Index\Scope::Parameter)
+        $known[$variable->key] = ['constant' => $names->constantOf($variable->key), 'tier' => $variable->tier()];
+
+if (file_put_contents('build/index/globals.json', json_encode($known, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT)) === false)
+    throw new TransformException("Couldn't write build/index/globals.json");
+
+$strings = [];
+
+foreach ($image->strings as $literal => $address)
+    $strings []= [base64_encode($literal), $address];
+
+if (file_put_contents('build/index/strings.json', json_encode($strings, JSON_THROW_ON_ERROR)) === false)
+    throw new TransformException("Couldn't write build/index/strings.json");
 
 $source = (new ImageEmitter($names))->emit($image);
 

@@ -2,7 +2,12 @@
     "autoload": {
         "psr-4": {
             "PerryRylance\\PhpDoom\\": "includes/"
-        }
+        },
+        "files": [
+            "runtime/arithmetic.php",
+            "runtime/libc.php",
+            "runtime/platform.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {
@@ -24,6 +29,7 @@
         "data": "php data.php",
         "enums": "php enums.php",
         "emit": "php emit.php",
+        "translate": "php translate.php",
         "reference": "bash scripts/build-reference.sh",
         "compare": "php compare-traces.php",
         "reference:verify": "bash scripts/verify-reference.sh",
@@ -34,7 +40,8 @@
             "@enums",
             "@objects",
             "@data",
-            "@emit"
+            "@emit",
+            "@translate"
         ]
     },
     "require": {},

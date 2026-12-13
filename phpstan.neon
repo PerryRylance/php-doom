@@ -4,6 +4,7 @@ includes:
 parameters:
     level: max
     paths:
+        - runtime
         - includes
         - tests
         - reduce.php
@@ -13,5 +14,6 @@ parameters:
         - objects.php
         - data.php
         - emit.php
+        - translate.php
         - compare-traces.php
     tmpDir: build/.phpstan

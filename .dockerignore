@@ -11,3 +11,4 @@ build/probes
 build/objects/
 DOOM.WAD
 build/reference/
+build/php/c

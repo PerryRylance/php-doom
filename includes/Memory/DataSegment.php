@@ -54,6 +54,14 @@ final class DataSegment
     }
 
     /**
+     * @return array<string, int> every literal interned so far, and its address
+     */
+    public function strings(): array
+    {
+        return $this->strings;
+    }
+
+    /**
      * Sets the initial bytes of something that was reserved.
      */
     public function set(int $address, string $bytes): void

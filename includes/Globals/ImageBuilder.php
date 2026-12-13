@@ -41,7 +41,10 @@ final class ImageBuilder
 
     public function __construct(private FunctionTable $functionTable) {}
 
-    public function build(GlobalMatch $match): DataImage
+    /**
+     * @param list<string> $literals the string literals in function bodies, which have no relocation to bring them in, so are interned after the data
+     */
+    public function build(GlobalMatch $match, array $literals = []): DataImage
     {
         $this->segment = new DataSegment();
         $this->addresses = [];
@@ -79,7 +82,10 @@ final class ImageBuilder
                 $values[$key] = $bytes;
         }
 
-        return new DataImage($this->addresses, $values, $this->segment->image(), $this->segment->end(), $this->segment->chunks(), $this->functions);
+        foreach ($literals as $literal)
+            $this->segment->string($literal);
+
+        return new DataImage($this->addresses, $values, $this->segment->image(), $this->segment->end(), $this->segment->chunks(), $this->functions, $this->segment->strings());
     }
 
     /**
