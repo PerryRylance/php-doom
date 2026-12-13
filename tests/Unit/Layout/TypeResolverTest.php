@@ -125,6 +125,24 @@ class TypeResolverTest extends TestCase
         $resolver->spell('anim_t', 'outer_t', 'f');
     }
 
+    public function testAnAmbiguousNameIsResolvedByTheFileThatSpellsIt(): void
+    {
+        $resolver = new TypeResolver([], ['anim_t' => 'rec:wi'], ['anim_t'], ['anim_t' => ['p_spec.c' => 'rec:p_spec', 'wi_stuff.c' => 'rec:wi']]);
+
+        $this->assertSame('rec:p_spec', $resolver->spell('anim_t[10]', '', 'anims', 'p_spec.c')->recordId);
+        $this->assertSame([10], $resolver->spell('anim_t[10]', '', 'anims', 'p_spec.c')->dims);
+        $this->assertSame('rec:wi', $resolver->spell('anim_t', '', 'a', 'wi_stuff.c')->recordId);
+    }
+
+    public function testAnAmbiguousNameFromAFileThatDoesNotDefineItIsStillRefused(): void
+    {
+        $resolver = new TypeResolver([], [], ['anim_t'], ['anim_t' => ['p_spec.c' => 'rec:p_spec']]);
+
+        $this->expectException(TransformException::class);
+
+        $resolver->spell('anim_t', '', 'a', 'r_main.c');
+    }
+
     public function testFloatingPointIsRefused(): void
     {
         $this->expectException(TransformException::class);

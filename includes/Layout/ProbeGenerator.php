@@ -62,17 +62,22 @@ final class ProbeGenerator
         // NB: Now that everything has a name in C, fields can be told apart as integers, pointers and records
         $records = [];
         $ambiguous = [];
+        $local = [];
 
-        foreach ($found as $entries)
+        foreach ($found as $file => $entries)
             foreach ($entries as [, $id, $type])
             {
                 if (isset($records[$type]) && $records[$type] !== $id)
                     $ambiguous[$type] = $type;
 
                 $records[$type] = $id;
+                $local[$type][$file] = $id;
             }
 
-        $this->resolver = new TypeResolver($this->typedefs, $records, array_values($ambiguous));
+        // NB: Only the names two files share need to know which file, and only a C file can have a private one
+        $local = array_intersect_key($local, $ambiguous);
+
+        $this->resolver = new TypeResolver($this->typedefs, $records, array_values($ambiguous), $local);
 
         /** @var array<string, list<ProbedRecord>> $byFile */
         $byFile = [];

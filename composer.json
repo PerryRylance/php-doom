@@ -20,6 +20,8 @@
         "reduce": "php reduce.php",
         "index": "php index.php",
         "layout": "php layout.php",
+        "objects": "php objects.php",
+        "data": "php data.php",
         "enums": "php enums.php",
         "emit": "php emit.php",
         "build": [
@@ -27,6 +29,8 @@
             "@index",
             "@layout",
             "@enums",
+            "@objects",
+            "@data",
             "@emit"
         ]
     },

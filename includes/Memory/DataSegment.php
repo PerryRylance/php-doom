@@ -83,6 +83,19 @@ final class DataSegment
     }
 
     /**
+     * Only the parts that were given bytes, by address, in address order. The rest is zeros, which is how memory starts.
+     *
+     * @return array<int, string>
+     */
+    public function chunks(): array
+    {
+        $chunks = $this->initial;
+        ksort($chunks);
+
+        return $chunks;
+    }
+
+    /**
      * The bytes of the segment, to be loaded at Layout::GUARD.
      */
     public function image(): string

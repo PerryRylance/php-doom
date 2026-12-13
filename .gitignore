@@ -7,3 +7,4 @@ build/php/*.php
 build/.phpstan/
 build/index/
 build/probes/
+build/objects/

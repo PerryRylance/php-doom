@@ -10,5 +10,7 @@ parameters:
         - index.php
         - layout.php
         - enums.php
+        - objects.php
+        - data.php
         - emit.php
     tmpDir: build/.phpstan

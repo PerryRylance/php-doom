@@ -3,6 +3,10 @@
 namespace Tests\Unit\Struct;
 
 use InvalidArgumentException;
+use PerryRylance\PhpDoom\Layout\ArrayType;
+use PerryRylance\PhpDoom\Layout\IntegerType;
+use PerryRylance\PhpDoom\Layout\PointerType;
+use PerryRylance\PhpDoom\Layout\RecordType;
 use PerryRylance\PhpDoom\Memory\Memory;
 use PerryRylance\PhpDoom\Struct\StructCodec;
 use Tests\Unit\Memory\ByteModel;
@@ -299,6 +303,36 @@ class StructCodecTest extends StructTestCase
 
             $this->assertSame($bytes, $codec->encodeBytes($name, $codec->decodeBytes($name, $bytes)), $name);
         }
+    }
+
+    public function testNonStructTypesDecodeToTheirValue(): void
+    {
+        $codec = $this->codec();
+
+        $this->assertSame(-2, $codec->decodeType(new IntegerType(2, true), pack('v', 0xFFFE)));
+        $this->assertSame(65534, $codec->decodeType(new IntegerType(2, false), pack('v', 0xFFFE)));
+        $this->assertSame(0x80000000, $codec->decodeType(new PointerType(), pack('V', 0x80000000)));
+        $this->assertSame([1, 2, 3], $codec->decodeType(new ArrayType(new IntegerType(1, false), 3), "\x01\x02\x03"));
+        $this->assertSame([[1, 2, 3], [4, 5, 6]], $codec->decodeType(new ArrayType(new ArrayType(new IntegerType(1, false), 3), 2), "\x01\x02\x03\x04\x05\x06"));
+        $this->assertSame([-1, 7], $codec->decodeType(new ArrayType(new IntegerType(4, true), 2), pack('V2', 0xFFFFFFFF, 7)));
+    }
+
+    public function testAnArrayOfStructsDecodesToAListOfArrays(): void
+    {
+        $codec = $this->codec();
+        $padded = self::layouts()->find('padded_t');
+        $bytes = ByteModel::random($padded->size * 2, 21)->string();
+
+        $value = $codec->decodeType(new ArrayType(new RecordType($padded->id), 2), $bytes);
+
+        $this->assertSame([$codec->decodeBytes('padded_t', substr($bytes, 0, $padded->size)), $codec->decodeBytes('padded_t', substr($bytes, $padded->size))], $value);
+    }
+
+    public function testTooFewBytesForATypeIsAnError(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->codec()->decodeType(new ArrayType(new IntegerType(4, true), 3), "\0\0\0\0");
     }
 
     public function testItIsConstructedOnALittleEndianHost(): void

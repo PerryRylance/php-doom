@@ -47,12 +47,36 @@ final class StructCodec
         if ($offset < 0 || strlen($bytes) < $offset + $size)
             throw new InvalidArgumentException("$layout->type is $size bytes, but only " . max(0, strlen($bytes) - $offset) . ' are there');
 
-        [$format, $runs] = $this->plan($layout->id);
+        $result = $this->decode(new RecordType($layout->id), $layout->id, $bytes, $offset, $layout->type);
+
+        if (!is_array($result))
+            throw new InvalidArgumentException("$layout->type didn't decode to an array");
+
+        return $result;
+    }
+
+    /**
+     * Decodes something that isn't a struct: an integer, a pointer, or an array of either of them or of structs. This is
+     * what a global of such a type holds.
+     */
+    public function decodeType(FieldType $type, string $bytes, int $offset = 0): mixed
+    {
+        $size = $this->layouts->sizeOfType($type);
+
+        if ($offset < 0 || strlen($bytes) < $offset + $size)
+            throw new InvalidArgumentException("The type is $size bytes, but only " . max(0, strlen($bytes) - $offset) . ' are there');
+
+        return $this->decode($type, json_encode($type->toArray(), JSON_THROW_ON_ERROR), $bytes, $offset, 'the type');
+    }
+
+    private function decode(FieldType $root, string $cacheKey, string $bytes, int $offset, string $what): mixed
+    {
+        [$format, $runs] = $this->plan($cacheKey, $root);
 
         $values = unpack($format, $bytes, $offset);
 
         if ($values === false)
-            throw new InvalidArgumentException("Couldn't unpack $layout->type");
+            throw new InvalidArgumentException("Couldn't unpack $what");
 
         /** @var array<int|string, mixed> $result */
         $result = [];
@@ -70,6 +94,10 @@ final class StructCodec
 
                 $value = $this->shape($flat, $dims);
             }
+
+            // NB: A root that is a lone integer or array of them has no path, and is the value itself
+            if ($path === [])
+                return $value;
 
             $this->assign($result, $path, $value);
         }
@@ -207,14 +235,14 @@ final class StructCodec
      *
      * @return array{string, list<array{list<string|int>, int, int, bool, list<int>}>}
      */
-    private function plan(string $id): array
+    private function plan(string $cacheKey, FieldType $root): array
     {
-        if (isset($this->plans[$id]))
-            return $this->plans[$id];
+        if (isset($this->plans[$cacheKey]))
+            return $this->plans[$cacheKey];
 
         $runs = [];
 
-        $this->collect(new RecordType($id), 0, [], $runs);
+        $this->collect($root, 0, [], $runs);
 
         $format = [];
         $position = 0;
@@ -241,7 +269,7 @@ final class StructCodec
             $position = $offset + $width * $count;
         }
 
-        return $this->plans[$id] = [implode('/', $format), $runs];
+        return $this->plans[$cacheKey] = [implode('/', $format), $runs];
     }
 
     /**

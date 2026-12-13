@@ -233,16 +233,7 @@ final class VariableIndexer
      */
     private function write(string $path, array $variables): void
     {
-        $lines = array_map(fn(Variable $v) => json_encode([
-            'key' => $v->key,
-            'name' => $v->name,
-            'scope' => $v->scope->value,
-            'function' => $v->function,
-            'type' => $v->type,
-            'shape' => $v->shape->value,
-            'tier' => $v->tier(),
-            'reasons' => $v->reasons
-        ], self::JSON_FLAGS), array_values($variables));
+        $lines = array_map(fn(Variable $v) => json_encode($v->toArray(), self::JSON_FLAGS), array_values($variables));
 
         if (file_put_contents($path, "[\n" . implode(",\n", $lines) . "\n]\n") === false)
             throw new TransformException("Couldn't write $path");

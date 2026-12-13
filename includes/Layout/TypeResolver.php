@@ -20,15 +20,19 @@ final class TypeResolver
      * @param array<string, string> $typedefs typedef name => what it is a typedef of, as clang spells it
      * @param array<string, string> $records how C names a struct or union (a tag, or a typedef for an anonymous one) => its id
      * @param list<string> $ambiguous names that are two or more different structs in different files (both have `anim_t`
-     *                                as a private typedef), which can't be told apart by name
+     *                                as a private typedef), which can't be told apart by name, unless it is said which file
+     * @param array<string, array<string, string>> $local name => file => id, for the ambiguous names
      */
-    public function __construct(private array $typedefs, private array $records, private array $ambiguous = []) {}
+    public function __construct(private array $typedefs, private array $records, private array $ambiguous = [], private array $local = []) {}
 
-    public function spell(string $type, string $parentType, string $field): Spelled
+    /**
+     * @param string|null $file the file whose code spells it, which decides what a name two files both use means
+     */
+    public function spell(string $type, string $parentType, string $field, ?string $file = null): Spelled
     {
         [$base, $dims] = $this->dimensions($this->strip($type), $type);
 
-        return $this->leaf($base, $dims, $parentType, $field, 0);
+        return $this->leaf($base, $dims, $parentType, $field, 0, $file);
     }
 
     /**
@@ -54,7 +58,7 @@ final class TypeResolver
     /**
      * @param list<int> $dims
      */
-    private function leaf(string $type, array $dims, string $parentType, string $field, int $depth): Spelled
+    private function leaf(string $type, array $dims, string $parentType, string $field, int $depth, ?string $file = null): Spelled
     {
         if ($depth > 32)
             throw new TransformException("Typedefs of $type go round in a circle");
@@ -62,7 +66,14 @@ final class TypeResolver
         $type = $this->strip($type);
 
         if (in_array($type, $this->ambiguous, true))
+        {
+            $id = $file === null ? null : ($this->local[$type][$file] ?? null);
+
+            if ($id !== null)
+                return new Spelled(SpelledKind::Record, $dims, $id);
+
             throw new TransformException("'$type' is the name of more than one struct in the program, so it can't be told which one, for $parentType.$field");
+        }
 
         // NB: "int (*)[3]" is a pointer to an array, "int (*[6])(int)" an array of function pointers
         if (str_ends_with($type, '*') || str_contains($type, '(*'))
@@ -97,7 +108,7 @@ final class TypeResolver
 
             [$base, $inner] = $this->dimensions($this->strip($target), $target);
 
-            return $this->leaf($base, [...$dims, ...$inner], $parentType, $field, $depth + 1);
+            return $this->leaf($base, [...$dims, ...$inner], $parentType, $field, $depth + 1, $file);
         }
 
         throw new TransformException("Don't know what '$type' is, for $parentType.$field. If it is from a system header, it isn't kept");

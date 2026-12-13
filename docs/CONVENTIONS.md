@@ -252,6 +252,22 @@ One `final class` per struct or union (86), in namespace `Doom`, holding integer
 
 Checked against sizes known independently of clang (`docs/prototypes/layout-validation.php`): all the WAD lump structs (`mapvertex_t` 4, `maplinedef_t` 14, `mapsector_t` 26, `mapthing_t` 10, ...), `state_t` 28, `lumpinfo_t` 20, `ticcmd_t` 8.
 
+## Globals' initial values (`composer objects`, `composer data`)
+
+Each global's starting value is not worked out from the C initialiser. `composer objects` compiles Doom's own 62 files to i386 objects (`clang -c -fdata-sections -fno-common`, so every variable has a section of its own), `ElfObject` reads their data sections, symbols and relocations, and the compiler's own answer is the data. That covers designated initialisers, nested braces, strings inside arrays and implicit zero fill without us having to implement any of them, and it is the cross-check of the index against the C:
+
+- `GlobalMatcher` pairs every variable with its symbol: a global by name; a file-static by file and name (a local symbol of that object); a static local as `function.name`, with a numeric suffix for a second of the same name (the suffix is a counter, so its order is declaration order). Any symbol that no variable accounts for **fails the build**. On Doom: 875 matched, 0 unaccounted for.
+- Variables with no storage are listed, not errors: 62 unused `static const char rcsid[]` (the compiler drops them) and 11 declared `extern` and never defined (`scantokey`, `snd_*Device`, `skymap`, `hscalelight`/`vscalelight`/`dscalelight`, `ceilingfunc_t`, `statusbaractive`). None is used.
+- A **relocation** is an address in the bytes: "the address of this symbol, plus that". `ImageBuilder` turns each into an address in emulated memory: a tier 3 variable's address plus the offset (`&table[2]`); a string literal interned in the data segment (one literal, one address); a function's index in the `FunctionTable` (1-based, sorted by name, 0 is NULL). A pointer at a tier 1 or 2 variable is an error: nothing can point at one by design, so it would mean the escape analysis is wrong. It has never happened on Doom, which is independent support for the analysis.
+
+**Tier 3** (186 globals, 944 KB mostly zeros) is placed in the data segment, aligned as its section says, and emitted as `build/php/Image.php`: `Doom\A`, the address of each (`A::STATES`), and `Doom\Image::load($memory)`, which writes only the initialised chunks (base64 by address) because zeros are how memory starts.
+
+**Tiers 1 and 2** (639 globals) are decoded from the same bytes, by type, into `build/php/Globals.php`: `Doom\G` with a key constant for each (`G::FINETANGENT = 'finetangent'`) and a top-level `$GLOBALS[G::X] = value;` for each. Pointers in them are addresses in emulated memory (`finecosine` is `A::FINESINE + 8192`). Types come from `ValueTypes`: the shape from `TypeResolver` (told which file spells it, since `anim_t` is two structs), the width from the symbol's size, and whether an integer is signed asked of clang unless it is a plain builtin (for an unnamed enum, by `__typeof__(variable)`, which a static local can't do and is an error).
+
+- **Names** (`GlobalNames`): a global is its own name in capitals; a file-static is prefixed with its file (`AM_MAP_PLR`, `HU_STUFF_PLR`); a static local with its function, numbered if it repeats in one. Two the same in capitals are an error.
+- **Platform files are left out** (`i_video`, `i_sound`, `i_net`, `i_system`: 50 tier 1/2 globals): they are hand-written, against X11 types we don't keep. A translated function that names one will fail to find its key, which is the signal to provide it.
+- **Checked against what is known of Doom**: `finetangent` 4096 entries from -170910304 to 170910304, `tantoangle` ending at 536870912, `rndtable` 0, 8, ..., `mobjinfo[MT_PLAYER]` = {-1, S_PLAY, 100}, `weaponinfo[wp_pistol]` = {am_clip, S_PISTOLUP, S_PISTOLDOWN, S_PISTOL, S_PISTOL1, S_PISTOLFLASH}, `sprnames[0]` = "TROO".
+
 ## Static analysis
 
 PHPStan (level `max`) runs over everything: the tests, our build code, and the PHP that the build generates. Everything is run through Docker.
@@ -260,10 +276,12 @@ PHPStan (level `max`) runs over everything: the tests, our build code, and the P
 |---|---|---|
 | `composer test` | PHPUnit | |
 | `composer analyse` | PHPStan on `includes/`, `tests/` and the stage scripts (`phpstan.neon`) | |
-| `composer analyse:built` | PHPStan on the generated `build/php/` (`phpstan.built.neon`) | `composer build`, which writes `build/php/Structs.php` and `Enums.php` so far |
+| `composer analyse:built` | PHPStan on the generated `build/php/` (`phpstan.built.neon`) | `composer build`, which writes `build/php/Structs.php`, `Enums.php`, `Image.php` and `Globals.php` so far |
 | `composer check` | `test` + `analyse` | |
+| `composer objects` | compiles the 62 files to i386 objects and cross-checks every data symbol against the index | `composer index` |
+| `composer data` | places tier 3 globals in the memory image and decodes the initial values of tier 1 and 2 into `build/php/Image.php` and `Globals.php` | `composer layout`, `objects` |
 | `composer enums` | evaluates every enumerator with clang into `build/index/enums.json` | `composer reduce` |
-| `composer build` | `reduce`, `index`, `layout`, `enums` and `emit` in turn (the translation stages will be added here) | the AST files (the image build generates them) |
+| `composer build` | `reduce`, `index`, `layout`, `enums`, `objects`, `data` and `emit` in turn (the translation stages will be added here) | the AST files (the image build generates them) |
 
 For example: `docker run --rm php-doom composer check`. The image contains the source as it was when it was built, so rebuild it (or bind-mount the changed files) to analyse local edits.
 
