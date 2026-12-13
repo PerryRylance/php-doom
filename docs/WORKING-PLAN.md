@@ -21,12 +21,16 @@ Constraints that follow from this:
 6b. ~~Install PHPStan and have it run as either part of the test or on a separate command?~~ Done: separate commands, run through Docker, over the tests, our build code, and the built PHP. See "Static analysis" in `docs/CONVENTIONS.md`. The baseline (`phpstan-baseline.neon`) freezes the 113 errors in the legacy JSONPath-based code, which steps 7 to 10 delete; it should shrink to nothing as they land.
 
 ## Phase 2: Optimise the source we're working from
-7. Replace the JSONPath walk with a single streamed pass over the ASTs (`pcrov/jsonreader`), producing one compact declaration index of our own:
-   - dedupe by clang node `id`, which fixes the duplicate typedefs/structs
-   - track `loc.file` statefully, because clang omits it when unchanged, which fixes the deprecation warnings
-   - skip system headers early
-   - the multi-hundred-MB ASTs are never loaded whole again
-   - record, for every variable, which tier it belongs to under the rules in `docs/CONVENTIONS.md` ("Where variables live"). That needs a whole-program escape analysis: a variable escapes if its address is taken (`&x`, `&a[i]`) or an array decays to a pointer anywhere, in any translation unit. The analysis must be conservative: anything it doesn't recognise as plain indexing or member access counts as escaping. Prototype: `scan2.php` (see the notes in CONVENTIONS)
+7. Replace the JSONPath walk with a reduce stage followed by an index stage. The design comes from measuring the i386 ASTs: the raw dumps are 579 MB pretty-printed (about 240 MB compact), but Doom's own declarations deduped across translation units are about 49 MB compact. Of that, function bodies are 30 MB (715 functions, median 23 KB, largest 590 KB), global data initialisers are 16.6 MB (235 variables; `states` alone is 5.6 MB), and everything else is about 2 MB.
+   - **No streaming parser.** Decoding the largest whole raw TU (`info.ast.json`, 30 MB) peaks at 152 MB with plain `json_decode`, which fits the memory budget when TUs are handled one at a time and reduced immediately. `pcrov/jsonreader` has been removed from `composer.json`.
+   - **Reduce stage:** read each raw AST once, one TU at a time, and write three kinds of small artefact:
+     - `declarations.json`: Doom's types, typedefs, enums, prototypes and global declarations without initialisers, merged and deduped across TUs (about 2 MB)
+     - one file per function body, keyed by C file and function name so that statics don't collide
+     - one file per global initialiser (this may become unnecessary for tier 3 data if step 17 harvests the initial memory image from the compiled object files)
+   - dedupe by `(file, offset, kind, name)`, which fixes the duplicate typedefs/structs. Not by clang's `id`: ids are heap addresses and differ in every translation unit (`fixed_t` has three different ids in three TUs but is always at `m_fixed.h` offset 924), so references to a declaration (`referencedDecl.id`, `ownedTagDecl.id`, `typeAliasDeclId`) have to be remapped to the stable identity
+   - track `loc.file` statefully while reading, because clang omits it when unchanged, which fixes the deprecation warnings. Splitting nodes out of their context destroys that convention, so every kept node must be written with its file and line explicit
+   - drop system headers, keeping the referenced closure: function bodies refer to system types and functions (`size_t`, `FILE`, `Display`, the libc prototypes), so declarations that kept nodes reference are retained, transitively. Nothing else from system headers is. Drop clang's implicit built-ins unless referenced
+   - **Index stage:** works from the small artefacts, loading bodies and initialisers one at a time. It records, for every variable, which tier it belongs to under the rules in `docs/CONVENTIONS.md` ("Where variables live"). That needs a whole-program escape analysis: a variable escapes if its address is taken (`&x`, `&a[i]`) or an array decays to a pointer anywhere, in any translation unit. The analysis must be conservative: anything it doesn't recognise as plain indexing or member access counts as escaping. Prototype: `docs/prototypes/escape-analysis.php`
 8. Get struct layout (sizes and offsets) from clang for the i386 target, rather than computing alignment ourselves. Findings so far (clang 18):
    - the JSON AST contains no layout data at all
    - `-Xclang -fdump-record-layouts` prints to stdout (so it can't share a run with the AST dump), has no field names, and is lazy: it only lays out records the translation unit needed, so some structs silently never appear, even with `-complete`
@@ -35,7 +39,7 @@ Constraints that follow from this:
    - bitfields can't be probed with `offsetof`; handle them separately if Doom turns out to have any
    Do this after step 7: it needs the index's struct and field names, and probing before the AST dedupe would be needlessly slow.
 9. Memory budget is a gate on steps 7 and 8, not an observation afterwards: the build must stay inside the budget above.
-10. With JSONPath gone, delete the path cache, `assertKind` and the `QueriesJsonDocument` trait rather than fixing them. Replace with proper assertions that report the failing node in the error. Whatever remains cached must be keyed on the AST contents or mtime so regeneration invalidates it.
+10. With JSONPath gone, delete the path cache, `assertKind` and the `QueriesJsonDocument` trait rather than fixing them. Replace with proper assertions that report the failing node in the error. Whatever remains cached must be keyed on the AST contents or mtime so regeneration invalidates it. Also remove the `remorhaz/*` packages, and with them the two things that exist only because of those packages: `php-intl` in the Dockerfile (they require `ext-intl`) and `--ignore-platform-req=php` on the composer install (they only declare support up to PHP 8.3).
 
 ## Phase 3: Memory model and struct codec
 11. Benchmark the candidate memory representations on the real hot operations (byte write, 32-bit read/write, a column-drawer-shaped loop, struct read/write), under JIT and non-JIT:

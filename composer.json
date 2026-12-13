@@ -26,7 +26,6 @@
         "doom": "php doom.php"
     },
     "require": {
-        "pcrov/jsonreader": "^1.0",
         "remorhaz/php-json-path": "^0.8.1",
         "nikic/php-parser": "^5.6",
         "marcj/topsort": "^2.0",
