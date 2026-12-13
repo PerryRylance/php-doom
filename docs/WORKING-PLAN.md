@@ -5,7 +5,7 @@ The aim of this project is not just to provide a built version of DOOM running o
 
 Constraints that follow from this:
 - The translation must be reproducible: pinned clang version, pinned submodule, one documented target ABI.
-- The translation must be reasonably quick and lean. Budget: full build under 256 MB of PHP memory, and no step that makes the DX "like walking through treacle".
+- The translation must be reasonably quick and lean. No step should make the DX "like walking through treacle".
 - The user supplies their own WAD. We never distribute one.
 
 ## Phase 0: Housekeeping
@@ -22,7 +22,7 @@ Constraints that follow from this:
 
 ## Phase 2: Optimise the source we're working from
 7. ~~Replace the JSONPath walk with a reduce stage followed by an index stage. The design comes from measuring the i386 ASTs: the raw dumps are 579 MB pretty-printed (about 240 MB compact), but Doom's own declarations deduped across translation units are about 49 MB compact. Of that, function bodies are 30 MB (715 functions, median 23 KB, largest 590 KB), global data initialisers are 16.6 MB (235 variables; `states` alone is 5.6 MB), and everything else is about 2 MB.~~ Done: `composer reduce` then `composer index`.
-   - **No streaming parser.** Decoding the largest whole raw TU (`info.ast.json`, 30 MB) peaks at 152 MB with plain `json_decode`, which fits the memory budget when TUs are handled one at a time and reduced immediately. `pcrov/jsonreader` has been removed from `composer.json`.
+   - **No streaming parser.** Decoding the largest whole raw TU (`info.ast.json`, 30 MB) peaks at 152 MB with plain `json_decode`, which is comfortable when TUs are handled one at a time and reduced immediately. `pcrov/jsonreader` has been removed from `composer.json`.
    - **Reduce stage:** read each raw AST once, one TU at a time, and write three kinds of small artefact:
      - `declarations.json`: Doom's types, typedefs, enums, prototypes and global declarations without initialisers, merged and deduped across TUs (about 2 MB)
      - one file per function body, keyed by C file and function name so that statics don't collide
@@ -31,7 +31,7 @@ Constraints that follow from this:
    - track `loc.file` statefully while reading, because clang omits it when unchanged, which fixes the deprecation warnings. Splitting nodes out of their context destroys that convention, so every kept node must be written with its file and line explicit
    - drop system headers and clang's implicit built-ins (see the decision below on what happens to references to them)
    - **Index stage:** works from the small artefacts, loading bodies and initialisers one at a time. It records, for every variable, which tier it belongs to under the rules in `docs/CONVENTIONS.md` ("Where variables live"). That needs a whole-program escape analysis: a variable escapes if its address is taken (`&x`, `&a[i]`) or an array decays to a pointer anywhere, in any translation unit. The analysis must be conservative: anything it doesn't recognise as plain indexing or member access counts as escaping. Prototype: `docs/prototypes/escape-analysis.php`
-   - **Status:** both stages are built and tested (`includes/Reduce/`, `includes/Index/`; formats and guarantees in `docs/CONVENTIONS.md`, "Reduced AST" and "Variable index"). The reduce stage produces 2,712 declarations, 715 function bodies and 235 initialisers (49 MB), peak 162 MB, deterministic. The index stage classifies 3,310 variables (2,869 tier 1, 174 tier 2, 267 tier 3) in 75 MB, with the reason for every escape. Building them found clang quirks that would otherwise have silently corrupted data: the `array_filler` children, implicit built-ins sharing a location with the real declaration, declarations a macro generates sharing both locations, and names pasted in clang's scratch buffer. The index counts agree with the prototype's (e.g. local structs 2 pure / 27 escaping against 2 / 31, the difference being same-named locals the prototype merged). The memory gate over the whole pipeline is step 9.
+   - **Status:** both stages are built and tested (`includes/Reduce/`, `includes/Index/`; formats and guarantees in `docs/CONVENTIONS.md`, "Reduced AST" and "Variable index"). The reduce stage produces 2,712 declarations, 715 function bodies and 235 initialisers (49 MB), peak 162 MB, deterministic. The index stage classifies 3,310 variables (2,869 tier 1, 174 tier 2, 267 tier 3) in 75 MB, with the reason for every escape. Building them found clang quirks that would otherwise have silently corrupted data: the `array_filler` children, implicit built-ins sharing a location with the real declaration, declarations a macro generates sharing both locations, and names pasted in clang's scratch buffer. The index counts agree with the prototype's (e.g. local structs 2 pure / 27 escaping against 2 / 31, the difference being same-named locals the prototype merged).
    - **Decision:** the referenced closure of system declarations is deferred. Bodies refer to system declarations by an identity that isn't kept, but the reference carries kind, name and type inline, which is all the work so far needs. Revisit if a consumer needs more, for instance a system struct's layout.
 8. ~~Get struct layout (sizes and offsets) from clang for the i386 target, rather than computing alignment ourselves. Findings so far (clang 18):~~ Done: `composer layout` (`includes/Layout/`; see `docs/CONVENTIONS.md`, "Struct layouts").
    - the JSON AST contains no layout data at all
@@ -40,7 +40,7 @@ Constraints that follow from this:
    - the result is named, covers exactly the structs we ask for, and a bad field name is a compile error rather than a silent gap
    - bitfields can't be probed with `offsetof`; handle them separately if Doom turns out to have any
    - **Status:** 86 layouts from 12 probe files, checked against known WAD and `state_t` sizes. Not covered: the two records declared inside functions (listed by the command; `InitExpand2` is platform code, and `W_CheckNumForName`'s union is trivial). Bit-fields are an error (there are none).
-9. Memory budget is a gate on steps 7 and 8, not an observation afterwards: the build must stay inside the budget above.
+9. ~~Memory budget is a gate on steps 7 and 8.~~ Dropped: the hard limit was useful for getting the AST down to a sensible size, but it isn't a constraint any more. The stages run with PHP's own default (unlimited for the CLI). Memory is still worth watching as we go, and we can set a limit again later if it matters.
 10. With JSONPath gone, delete the path cache, `assertKind` and the `QueriesJsonDocument` trait rather than fixing them. Replace with proper assertions that report the failing node in the error. Whatever remains cached must be keyed on the AST contents or mtime so regeneration invalidates it. Also remove the `remorhaz/*` packages, and with them the two things that exist only because of those packages: `php-intl` in the Dockerfile (they require `ext-intl`) and `--ignore-platform-req=php` on the composer install (they only declare support up to PHP 8.3).
 
 ## Phase 3: Memory model and struct codec
@@ -62,7 +62,7 @@ Constraints that follow from this:
     - tier 2 (pure-indexed arrays and structs) as plain PHP arrays built from the C initialisers, including nested and struct initialisers
     - tier 3 (escaping arrays and structs) as an initial memory image in the data segment, built using the layouts from step 8 and the codec from step 13. This includes initialisers that contain addresses of other objects (`&states[S_X]`), string literals (pointers into the literal segment) and function pointers (an index into a function table)
     - cross-check against the C: compile the i386 objects and compare the global data symbols from `nm` with the generated keys (filter compiler-generated `.str`/`.L` symbols; static locals appear as `fn.var`; lowercase type letters mark file-local statics). Any difference fails the build
-18. Observe where we are on the memory and time budget now that the rewrite is complete, and fix regressions.
+18. Observe where we are on memory and time now that the rewrite is complete, and fix regressions.
 
 ## Phase 5: Verification before building
 19. Build the reference: the original source compiled natively with the same ABI (`-m32`), headless, deterministic.

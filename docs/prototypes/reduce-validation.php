@@ -4,7 +4,7 @@
 // name there, and the resolved line must be the line you get by counting newlines up to that offset.
 //
 // Run (needs the image, whose build generates /app/build/ast):
-//   docker run -i --rm php-doom php -d memory_limit=256M < docs/prototypes/reduce-validation.php
+//   docker run -i --rm php-doom php -d memory_limit=512M < docs/prototypes/reduce-validation.php
 require '/app/vendor/autoload.php';
 chdir('/app');
 

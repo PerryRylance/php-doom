@@ -105,7 +105,7 @@ Why `$GLOBALS` with constants: measured on PHP 8.5 (5M calls, noisy, indicative 
 
 ## Reduced AST (`build/index/`)
 
-`composer reduce` turns the raw clang ASTs (`build/ast/`, about 580 MB) into the small artefacts everything else works from. It reads one translation unit at a time (peak about 162 MB, inside the 256 MB budget it runs under) and its output is byte-for-byte identical from run to run.
+`composer reduce` turns the raw clang ASTs (`build/ast/`, about 580 MB) into the small artefacts everything else works from. It reads one translation unit at a time (peak about 162 MB) and its output is byte-for-byte identical from run to run.
 
 | Artefact | Holds |
 |---|---|
