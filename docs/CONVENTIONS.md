@@ -40,6 +40,69 @@ On ILP32 this code is correct as written. On LP64 each of these would be a sourc
 - Don't compute struct layout in PHP. Take it from clang for this target, so the double/long long 4-byte alignment rule above is applied for us.
 - Arithmetic on `int`, `long`, `unsigned` and `angle_t` must wrap at 32 bits in translated code, because PHP ints are 64-bit.
 
+## Where variables live
+
+Every C variable has one of three homes. Which one is decided per variable by a whole-program analysis of the AST, not by hand.
+
+The question that decides it is: **can a pointer to this object ever exist?** A plain PHP value or array has no address, so anything whose address is taken, or that decays to a pointer, must live in emulated memory.
+
+| Tier | What | Lives in |
+|---|---|---|
+| 1 | Scalars whose address is never taken. A scalar is an integer, enum, `boolean`, pointer or function pointer. | a plain PHP variable (globals: `$GLOBALS`, see below) |
+| 2 | Arrays and structs that **never escape**: only ever reached by direct indexing or member access (`table[i]`, `s.field`) | a plain PHP array |
+| 3 | Everything that escapes: any scalar with `&x` taken; any array or struct that has `&x`/`&a[i]` taken or decays to a pointer (assigned to a pointer, passed to a function, `memcpy`, pointer arithmetic); everything from `Z_Malloc`/`malloc`; string literals | the emulated memory |
+
+Notes:
+
+- A pointer is just an int (an address in emulated memory), a function pointer is an index into a function table, and `NULL` is `0`. The *elements* of a tier 2 array may be pointers.
+- Escaping is decided program-wide: a variable that has its address taken in *any* translation unit is tier 3 in *all* of them.
+- Static locals are treated as globals.
+- The analysis must be conservative. Anything it does not recognise as plain indexing or member access counts as escaping. A variable wrongly placed in tier 2 would silently break pointer semantics, whereas a variable wrongly placed in tier 3 is only slower.
+- Tier 2 is an optimisation as much as a rule. How much it gains depends on the memory representation chosen in the memory-model phase: if memory is a PHP int array the gain is small, if it is a string read with `unpack` the gain is large.
+- Assigning a struct is a copy: PHP's array value semantics for tier 2, a memory copy for tier 3. No function takes or returns a struct by value, so no by-value calling convention is needed.
+- Tier 3 locals (arrays, structs, address-taken scalars) live in an emulated stack frame, allocated only by functions that have such locals.
+- Heap allocation is a small part of tier 3: 64 `Z_Malloc` calls in 42 functions, 40 `Z_ChangeTag`, 23 `Z_Free`, and 18 `malloc` in 9 functions (mostly startup and platform code). Most of tier 3 is static data that has its address taken. Alloc/free alone is *not* a sufficient test.
+
+### Measured on linuxdoom (i386 ASTs; by declaration, merged by name)
+
+Scalars:
+
+| | tier 1 (plain PHP variable) | tier 3 (address taken) |
+|---|---|---|
+| globals | 591 | 39 |
+| locals | 1416 | 13 |
+
+The 39 address-taken globals are mostly the `defaults[]` table in `m_misc.c` (`key_*`, `mouse*`, `joyb*`, volumes) plus HUD/status-bar flags such as `message_on` and `st_armson`. The 13 address-taken locals are mostly out-parameters (`sep`/`pitch`/`volume` in `s_sound.c`, `Z_Init.size`, `M_LoadDefaults.parm`) and some platform-layer ones that we hand-write.
+
+Arrays and structs:
+
+| | tier 2 (never escapes) | tier 3 (escapes) |
+|---|---|---|
+| global arrays of scalars | 93 | 62 |
+| global arrays of structs | 9 | 41 |
+| global structs | 3 | 41 |
+| local arrays of scalars | 9 | 35 |
+| local structs | 2 | 31 |
+
+- Tier 2 globals include the hot lookup tables `finetangent`, `tantoangle`, `rndtable`, `viewangletox`, `gammatable`, `ylookup`, `columnofs` and `scantokey`, plus `screens` (an array of pointers) and `playeringame`.
+- About 144 globals escape without any allocation: `states` and `mobjinfo` (`mobj->state = &states[i]`), `players`, `drawsegs`, `vissprites`, the renderer's `floorclip`/`ceilingclip`/`openings`, and `finesine` (because `finecosine` is `finesine + FINEANGLES/4`).
+- Most locals escape because they are passed to functions as pointers (`char buf[..]` and the like).
+
+The scan is approximate: counts are by declaration, header-declared globals are merged by name, and escape detection only recognises the common AST shapes. The prototypes are `docs/prototypes/variable-classes.php` and `docs/prototypes/escape-analysis.php` (run them as described in their headers, through Docker). Step 7 of `WORKING-PLAN.md` turns the analysis into a proper part of the declaration index.
+
+## Globals
+
+C globals are declared at the top level of the generated PHP and accessed through `$GLOBALS`, with keys that are constants, not string literals.
+
+- The keys live in a generated class of constants, e.g. `final class G { const DC_X = 'dc_x'; ... }`, used as `$GLOBALS[G::DC_X]`. A class (rather than namespaced constants) so that `ReflectionClass::getConstants()` enumerates them, which the symbol cross-check below needs.
+- `global $x;` inside each function is **not** used: it re-binds every global on every call.
+- File-local statics get a file prefix in their key (e.g. `plr` exists as a static in both `am_map.c` and `hu_stuff.c`). Non-static names are used as they are.
+- C library functions we have to provide (`strlen`, `memcpy`, ...) live in a namespace. Doom's own 715 function names have no case-insensitive collisions (PHP function names are case-insensitive) and no clashes with PHP built-ins.
+- The generated key list is cross-checked against the C: compile the i386 objects and compare the global data symbols from `nm` (ignoring compiler-generated `.str`/`.L` symbols; static locals appear as `fn.var`; lowercase type letters mark file-local statics). Any difference fails the build.
+- Generated code may switch to literal string keys later if profiling shows the constant lookup matters. The constant's value is the same string, so that is an emitter option, not a redesign.
+
+Why `$GLOBALS` with constants: measured on PHP 8.5 (5M calls, noisy, indicative only), `global $x` costs about 23 ns per variable per call, while `$GLOBALS['x']` and static properties do not rebind. A constant key from another file costs about 2-3 ns more per access than a literal, because it is a runtime constant lookup. At Doom's scale that is negligible (100k global accesses per frame would be about 0.3 ms of a 28 ms frame), and per-pixel loops work on locals.
+
 ## Toolchain
 
 - clang 18 (`CLANG_VERSION` in the Dockerfile). The JSON AST format changes between clang releases, so bump it deliberately.

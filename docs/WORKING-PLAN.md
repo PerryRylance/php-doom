@@ -16,7 +16,9 @@ Constraints that follow from this:
 
 ## Phase 1: Decisions that everything else depends on
 5. ~~Settle the target ABI. Proposal: i386 (`-m32`), 4-byte pointers, used for the AST dump, the memory layout and the reference build alike. If these disagree nothing lines up.~~
-6. Settle which variables live in emulated memory. Proposal: anything address-taken, any array and any struct lives in memory; unaddressed scalars are plain PHP variables.
+6. ~~Settle which variables live in emulated memory. Proposal: anything address-taken, any array and any struct lives in memory; unaddressed scalars are plain PHP variables.~~ Decided and measured, see `docs/CONVENTIONS.md`.
+
+6b. Install PHPStan and have it run as either part of the test or on a separate command?
 
 ## Phase 2: Optimise the source we're working from
 7. Replace the JSONPath walk with a single streamed pass over the ASTs (`pcrov/jsonreader`), producing one compact declaration index of our own:
@@ -24,6 +26,7 @@ Constraints that follow from this:
    - track `loc.file` statefully, because clang omits it when unchanged, which fixes the deprecation warnings
    - skip system headers early
    - the multi-hundred-MB ASTs are never loaded whole again
+   - record, for every variable, which tier it belongs to under the rules in `docs/CONVENTIONS.md` ("Where variables live"). That needs a whole-program escape analysis: a variable escapes if its address is taken (`&x`, `&a[i]`) or an array decays to a pointer anywhere, in any translation unit. The analysis must be conservative: anything it doesn't recognise as plain indexing or member access counts as escaping. Prototype: `scan2.php` (see the notes in CONVENTIONS)
 8. Get struct layout (sizes and offsets) from clang for the i386 target, rather than computing alignment ourselves. Findings so far (clang 18):
    - the JSON AST contains no layout data at all
    - `-Xclang -fdump-record-layouts` prints to stdout (so it can't share a run with the AST dump), has no field names, and is lazy: it only lays out records the translation unit needed, so some structs silently never appear, even with `-complete`
@@ -47,19 +50,25 @@ Constraints that follow from this:
 ## Phase 4: Back to the translation
 15. Emit all structs in the shape settled in steps 13 and 14, using the clang layouts.
 16. Emit enums and typedefs from the declaration index.
-17. Observe where we are on the memory and time budget now that the rewrite is complete, and fix regressions.
+17. Emit globals from the declaration index, following the rules in `docs/CONVENTIONS.md`:
+    - a generated class of key constants (`G::DC_X = 'dc_x'`) and top-level `$GLOBALS` declarations with their initial values; statics get a file prefix to avoid collisions (e.g. `plr` exists in both `am_map.c` and `hu_stuff.c`)
+    - tier 1 (unaddressed scalars) as plain `$GLOBALS` entries
+    - tier 2 (pure-indexed arrays and structs) as plain PHP arrays built from the C initialisers, including nested and struct initialisers
+    - tier 3 (escaping arrays and structs) as an initial memory image in the data segment, built using the layouts from step 8 and the codec from step 13. This includes initialisers that contain addresses of other objects (`&states[S_X]`), string literals (pointers into the literal segment) and function pointers (an index into a function table)
+    - cross-check against the C: compile the i386 objects and compare the global data symbols from `nm` with the generated keys (filter compiler-generated `.str`/`.L` symbols; static locals appear as `fn.var`; lowercase type letters mark file-local statics). Any difference fails the build
+18. Observe where we are on the memory and time budget now that the rewrite is complete, and fix regressions.
 
 ## Phase 5: Verification before building
-18. Build the reference: the original source compiled natively with the same ABI (`-m32`), headless, deterministic.
-19. Differential harness: play a demo (`.lmp`) through both the reference and the port, dump a hash of game state and framebuffer per tic, and diff. This is what catches int32/uint32 wraparound bugs, so it exists before the first translated function does.
+19. Build the reference: the original source compiled natively with the same ABI (`-m32`), headless, deterministic.
+20. Differential harness: play a demo (`.lmp`) through both the reference and the port, dump a hash of game state and framebuffer per tic, and diff. This is what catches int32/uint32 wraparound bugs, so it exists before the first translated function does.
 
 ## Phase 6: Vertical slice, then widen
 Once we're past the above we can start building, vertically rather than layer by layer, running something at each step:
-20. `m_fixed`, `tables`, `m_random`, with typed-expression emission that inserts int32/uint32 wrapping from clang's types and implicit casts.
-21. `w_wad` and `z_zone`, reading a real WAD.
-22. The renderer (`r_*`), pointing at the harness.
-23. Game logic (`p_*`, `g_*`, `d_*`, and so on).
-24. Hand-written platform layer: `i_video` (FFI to libX11, XPutImage first, XShm only if needed), `i_system`, `i_sound` (stub), `i_net` (stub). Single player only.
+21. `m_fixed`, `tables`, `m_random`, with typed-expression emission that inserts int32/uint32 wrapping from clang's types and implicit casts.
+22. `w_wad` and `z_zone`, reading a real WAD.
+23. The renderer (`r_*`), pointing at the harness.
+24. Game logic (`p_*`, `g_*`, `d_*`, and so on).
+25. Hand-written platform layer: `i_video` (FFI to libX11, XPutImage first, XShm only if needed), `i_system`, `i_sound` (stub), `i_net` (stub). Single player only.
 
 ## Out of scope
 Sound, networking, multiplayer.
