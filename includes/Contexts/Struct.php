@@ -37,6 +37,9 @@ class Struct extends Context
 
             $ref = $this->queryWhereId($field->type->typeAliasDeclId, $node)->decode()[0];
 
+            if(preg_match('/^enum /', $ref->type->qualType))
+                continue; // NB: Enums will be declared first in the PHP build, and are all simple types anyways. No need to have them as dependencies
+
             if(!preg_match('/^struct /', $ref->type->qualType))
                 throw new TransformException('Expected referenced declaration to be a struct');
 
@@ -64,6 +67,9 @@ class Struct extends Context
                 throw new TransformException("Duplicate identifier {$obj->name}");
 
             $this->log("Translating {$obj->name}");
+
+            if(!$translator->isTranslatable($node, $path))
+                return; // NB: Skip things like implicit structs
 
             $translationsByIdentifier[$obj->name] = $translator->translate($node, $path);
 

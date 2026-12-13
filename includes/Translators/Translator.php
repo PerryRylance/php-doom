@@ -11,6 +11,7 @@ abstract class Translator
 {
     use QueriesJsonDocument;
 
+    abstract public function isTranslatable(NodeObjectValue $document, string $path): bool;
     abstract public function translate(NodeObjectValue $document, string $path): string;
 
     final protected function assertKind(string $expected, NodeObjectValue $document, string $path): void

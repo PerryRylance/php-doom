@@ -30,6 +30,24 @@ class Struct extends Translator
         return $results[0];
     }
 
+    public function isTranslatable(NodeObjectValue $document, string $path): bool
+    {
+        $results = $this->query($path, $document)->decode();
+
+        if(empty($results))
+            throw new TranslationException("Failed to query $path");
+
+        $obj = $results[0];
+
+        if(property_exists($obj, 'isImplicit') && $obj->isImplicit)
+            return false;
+
+        if(preg_match('#^/usr/include/#', $obj->loc->includedFrom->file))
+            return false;
+
+        return true;
+    }
+    
     public function translate(NodeObjectValue $document, string $path): string
     {
         $this->assertKind(Clang::TYPEDEF_DECL, $document, $path);

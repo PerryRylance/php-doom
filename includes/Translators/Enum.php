@@ -10,6 +10,11 @@ class Enum extends Translator
 {
     private array $declared = [];
 
+    public function isTranslatable(NodeObjectValue $document, string $path): bool
+    {
+        return true;
+    }
+
     public function translate(NodeObjectValue $document, string $path): string
     {
         $this->assertKind(Clang::ENUM_DECL, $document, $path);
