@@ -5,7 +5,7 @@ namespace PerryRylance\PhpDoom\Layout;
 final readonly class ProbedRecord
 {
     /**
-     * @param list<string> $fields
+     * @param list<ProbedField> $fields
      */
     public function __construct(
         public int $index,

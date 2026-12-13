@@ -200,12 +200,24 @@ Details the model has to respect (step 12): cells hold *signed* 32-bit values, s
 
 How: `ProbeGenerator` writes C files of `enum { phpdoom_3_size = sizeof(foo_t) }; enum { phpdoom_3_0_offset = __builtin_offsetof(foo_t, bar) };`, clang compiles them with `-ast-dump=json`, and `Layouter` reads the evaluated `ConstantExpr` values back. A field that doesn't exist is a compile error, not a missing number.
 
-- One entry per record: `id` (the record's stable identity), `type` (how C names it), `kind`, `size`, `align`, and `fields` with `name`, `offset`, `size`. Nested records have their own entries.
+- One entry per record: `id` (the record's stable identity), `type` (how C names it), `kind`, `size`, `align`, `aliases` (the typedefs that are other names for it, so `mobj_t` finds `struct mobj_s`) and `fields` with `name`, `offset`, `size`, `type`. Nested records have their own entries.
+- A field's `type` is one of `int` (`width`, `signed`), `pointer` (function pointers too: an unsigned 4-byte address), `record` (the `id` of another layout) or `array` (`count`, `of`; a multi-dimensional array is an array of arrays). It is worked out from how the type is spelled, following typedefs (`TypeResolver`); only the signedness is asked of clang, as `((__typeof__(x)) -1) < 0`, because an enum is unsigned unless one of its enumerators is negative. Floating point and incomplete arrays are errors, and so is a type from a system header that we don't keep.
 - `type` is the C spelling used to ask: `struct tag` for a tagged record, the typedef's name for an anonymous one, and `__typeof__(((outer *) 0)->field)` for an unnamed record nested in another. Something that can be named no way at all is an error.
 - A record defined in a header is probed from one file that includes all of them. One defined in a `.c` file is only visible inside that file, so its probe includes the `.c` file and asks at the end.
 - Bit-fields are an error, because `offsetof` can't measure them. Doom has none.
 - The probes use the same flags as the ASTs (`scripts/clang-flags.sh`), so the two can't disagree about the target or the defines.
 - **Not covered: records declared inside a function**, which can't be named from outside. There are two: `InitExpand2` (`i_video.c`, platform code we hand-write) and `W_CheckNumForName` (`w_wad.c`, a 9-byte/two-int union used to compare lump names). The command lists them. The second is simple enough to translate directly when `w_wad` is done.
+
+### The struct codec (`includes/Struct/`)
+
+`Layouts::load('build/index/layouts.json')` answers translation-time questions: `sizeof('mobj_t')`, `offsetof('mobj_t', 'state')`, `offsetof('player_t', 'psprites[1].sx')`, `typeAt(...)`. These are checked against clang's own `__builtin_offsetof` for paths through arrays and nested structs.
+
+`StructCodec` turns whole structs into PHP values and back: `decodeBytes($record, $string, $offset)`, `encodeBytes($record, $value, $into)`, and `read`/`write` against a `Memory`. It is for the paths that aren't hot: tests, debugging, the initial memory image (step 17) and WAD structs. Translated code reading one field uses the offset and `Memory\Access`, not this.
+
+- **Plain arrays, not objects.** A struct is an array of its fields by name, an array is a list (a multi-dimensional one a list of lists), an integer is an int already signed or unsigned as its type says, a pointer is its address, and a union is an array of all its members over the same bytes.
+- **Decoding is one `unpack`** per record, with a format string made from the layout (`x`/`X` to position, runs of integers read together).
+- **Encoding takes any subset of the fields** and leaves the rest of the bytes (or memory) alone, so a struct can be filled in a piece at a time. Padding is zero in a fresh buffer. Values that fit either the signed or unsigned range of a field are accepted, as in C; anything outside, a wrong shape, an unknown field or an out-of-range index is an `InvalidArgumentException` naming where.
+- Needs a little-endian host (`unpack`'s `s`, `l` and `q` are in machine order); the constructor checks.
 
 Checked against sizes known independently of clang (`docs/prototypes/layout-validation.php`): all the WAD lump structs (`mapvertex_t` 4, `maplinedef_t` 14, `mapsector_t` 26, `mapthing_t` 10, ...), `state_t` 28, `lumpinfo_t` 20, `ticcmd_t` 8.
 

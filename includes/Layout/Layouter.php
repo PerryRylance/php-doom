@@ -28,11 +28,23 @@ final class Layouter
 
         $nodes = array_values(array_filter($declarations, fn(mixed $d) => $d instanceof stdClass));
 
-        $probes = (new ProbeGenerator($this->absolute(getcwd())))->generate($nodes);
+        $generator = new ProbeGenerator($this->absolute(getcwd()));
+        $probes = $generator->generate($nodes);
 
         unset($declarations, $nodes);
 
+        $aliases = [];
+
+        foreach ($generator->typedefNames() as $typedef)
+        {
+            $id = $generator->resolver()->aliasOf($typedef);
+
+            if ($id !== null)
+                $aliases[$id] []= $typedef;
+        }
+
         $report = new LayoutReport();
+        $evaluator = new ConstantEvaluator($this->clangArguments, $this->clang);
 
         if (!is_dir($probeDirectory) && !mkdir($probeDirectory, 0777, true) && !is_dir($probeDirectory))
             throw new TransformException("Couldn't create $probeDirectory");
@@ -44,10 +56,10 @@ final class Layouter
             if (file_put_contents($path, $probe->source) === false)
                 throw new TransformException("Couldn't write $path");
 
-            $constants = $this->evaluate($path);
+            $constants = $evaluator->evaluate($path);
 
             foreach ($probe->records as $record)
-                $report->layouts[$record->id] = $this->layout($record, $constants, $path);
+                $report->layouts[$record->id] = $this->layout($record, $constants, $path, $aliases[$record->id] ?? []);
 
             $report->probes++;
         }
@@ -69,8 +81,9 @@ final class Layouter
 
     /**
      * @param array<string, int> $constants
+     * @param list<string> $aliases
      */
-    private function layout(ProbedRecord $record, array $constants, string $probe): Layout
+    private function layout(ProbedRecord $record, array $constants, string $probe, array $aliases): Layout
     {
         $p = "phpdoom_$record->index";
 
@@ -79,92 +92,41 @@ final class Layouter
 
         $fields = [];
 
-        foreach ($record->fields as $k => $name)
-            $fields []= new LayoutField($name, $get("{$p}_{$k}_offset"), $get("{$p}_{$k}_size"));
-
-        return new Layout($record->id, $record->type, $record->isUnion, $get("{$p}_size"), $get("{$p}_align"), $fields);
-    }
-
-    /**
-     * Compiles the probe and returns every constant it defined.
-     *
-     * @return array<string, int>
-     */
-    private function evaluate(string $probe): array
-    {
-        $command = [$this->clang, ...$this->clangArguments, '-Xclang', '-ast-dump=json', '-fsyntax-only', $probe];
-
-        $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-
-        if (!is_resource($process))
-            throw new TransformException("Couldn't run {$this->clang}");
-
-        // NB: stderr is only read once stdout is closed, which is fine as clang's diagnostics are small
-        $out = stream_get_contents($pipes[1]);
-        $err = stream_get_contents($pipes[2]);
-
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-
-        $status = proc_close($process);
-
-        if ($status !== 0 || $out === false || $out === '')
-            throw new TransformException("Clang couldn't compile $probe:\n" . trim((string) $err));
-
-        $ast = json_decode($out, false, 1024, JSON_THROW_ON_ERROR);
-
-        if (!$ast instanceof stdClass)
-            throw new TransformException("Clang's AST for $probe is not an object");
-
-        unset($out);
-
-        $constants = [];
-
-        foreach (Json::children($ast) as $node)
+        foreach ($record->fields as $k => $field)
         {
-            if (Json::optString($node, 'kind') !== 'EnumDecl')
-                continue;
+            $size = $get("{$p}_{$k}_size");
 
-            foreach (Json::children($node) as $constant)
-            {
-                $name = Json::optString($constant, 'name');
+            $signed = $field->spelled->kind === SpelledKind::Integer ? $get("{$p}_{$k}_signed") === 1 : false;
 
-                if ($name !== null && str_starts_with($name, 'phpdoom_'))
-                    $constants[$name] = $this->value($constant, $name);
-            }
+            $fields []= new LayoutField($field->name, $get("{$p}_{$k}_offset"), $size, $this->fieldType($record, $field, $size, $signed));
         }
 
-        return $constants;
+        sort($aliases);
+
+        return new Layout($record->id, $record->type, $record->isUnion, $get("{$p}_size"), $get("{$p}_align"), $fields, $aliases);
     }
 
-    /**
-     * Clang records what it evaluated on a ConstantExpr somewhere under the enumerator.
-     */
-    private function value(stdClass $node, string $name): int
+    private function fieldType(ProbedRecord $record, ProbedField $field, int $size, bool $signed): FieldType
     {
-        foreach (Json::children($node) as $child)
+        $spelled = $field->spelled;
+        $count = $spelled->count();
+
+        if ($size % $count !== 0)
+            throw new TransformException("$record->type.$field->name is $size bytes, which $count elements don't divide into");
+
+        $each = intdiv($size, $count);
+
+        $type = match ($spelled->kind)
         {
-            if (Json::optString($child, 'kind') === 'ConstantExpr')
-            {
-                $value = Json::string($child, 'value');
+            SpelledKind::Integer => new IntegerType($each, $signed),
+            SpelledKind::Pointer => $each === PointerType::SIZE ? new PointerType() : throw new TransformException("$record->type.$field->name is a pointer of $each bytes"),
+            SpelledKind::Record => new RecordType($spelled->recordId ?? throw new TransformException("$record->type.$field->name is a record with no id"))
+        };
 
-                if (preg_match('/^\d+$/', $value) !== 1)
-                    throw new TransformException("$name is '$value', not a number");
+        foreach (array_reverse($spelled->dims) as $dimension)
+            $type = new ArrayType($type, $dimension);
 
-                return (int) $value;
-            }
-
-            try
-            {
-                return $this->value($child, $name);
-            }
-            catch (TransformException)
-            {
-                // NB: Not under this child. Try the next
-            }
-        }
-
-        throw new TransformException("Clang didn't evaluate $name");
+        return $type;
     }
 
     /**
@@ -225,14 +187,7 @@ final class Layouter
      */
     private function write(string $path, array $layouts): void
     {
-        $lines = array_map(fn(Layout $l) => json_encode([
-            'id' => $l->id,
-            'type' => $l->type,
-            'kind' => $l->isUnion ? 'union' : 'struct',
-            'size' => $l->size,
-            'align' => $l->align,
-            'fields' => array_map(fn(LayoutField $f) => ['name' => $f->name, 'offset' => $f->offset, 'size' => $f->size], $l->fields)
-        ], self::JSON_FLAGS), array_values($layouts));
+        $lines = array_map(fn(Layout $l) => json_encode($l->toArray(), self::JSON_FLAGS), array_values($layouts));
 
         if (file_put_contents($path, "[\n" . implode(",\n", $lines) . "\n]\n") === false)
             throw new TransformException("Couldn't write $path");

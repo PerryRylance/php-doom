@@ -25,6 +25,11 @@ final class ProbeGenerator
     /** @var array<string, string> record id => the typedef that gives it its only name */
     private array $typedefNames = [];
 
+    /** @var array<string, string> typedef name => what it is a typedef of */
+    private array $typedefs = [];
+
+    private ?TypeResolver $resolver = null;
+
     private int $index = 0;
 
     /**
@@ -39,18 +44,36 @@ final class ProbeGenerator
     public function generate(array $declarations): array
     {
         $this->typedefNames = [];
+        $this->typedefs = [];
+        $this->resolver = null;
         $this->index = 0;
 
         foreach ($declarations as $declaration)
             if (Json::optString($declaration, 'kind') === 'TypedefDecl')
                 $this->noteTypedef($declaration);
 
-        /** @var array<string, list<ProbedRecord>> $byFile defining file => records */
-        $byFile = [];
+        /** @var array<string, list<array{stdClass, string, string, bool, string}>> $found defining file => [record, id, type, isUnion, parent type] */
+        $found = [];
 
         foreach ($declarations as $declaration)
             if (Json::optString($declaration, 'kind') === 'RecordDecl')
-                $this->collect($declaration, null, $byFile);
+                $this->collect($declaration, null, $found);
+
+        // NB: Now that everything has a name in C, fields can be told apart as integers, pointers and records
+        $records = [];
+
+        foreach ($found as $entries)
+            foreach ($entries as [, $id, $type])
+                $records[$type] = $id;
+
+        $this->resolver = new TypeResolver($this->typedefs, $records);
+
+        /** @var array<string, list<ProbedRecord>> $byFile */
+        $byFile = [];
+
+        foreach ($found as $file => $entries)
+            foreach ($entries as [$node, $id, $type, $isUnion])
+                $byFile[$file] []= $this->probed($node, $id, $type, $isUnion);
 
         $headers = [];
         $headerRecords = [];
@@ -79,8 +102,29 @@ final class ProbeGenerator
         return $probes;
     }
 
+    /**
+     * Knows every typedef and record after generate(), to say what a type is, and which typedefs are names for a record.
+     */
+    public function resolver(): TypeResolver
+    {
+        return $this->resolver ?? throw new TransformException('generate() comes first');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function typedefNames(): array
+    {
+        return array_keys($this->typedefs);
+    }
+
     private function noteTypedef(stdClass $typedef): void
     {
+        $type = Json::optObject($typedef, 'type');
+
+        if ($type !== null)
+            $this->typedefs[Json::string($typedef, 'name')] = Json::string($type, 'qualType');
+
         $first = Json::children($typedef)[0] ?? null;
         $owned = $first === null ? null : Json::optObject($first, 'ownedTagDecl');
 
@@ -89,17 +133,15 @@ final class ProbeGenerator
     }
 
     /**
-     * @param array<string, list<ProbedRecord>> $byFile
+     * @param array<string, list<array{stdClass, string, string, bool, string}>> $found
      */
-    private function collect(stdClass $record, ?string $parentType, array &$byFile, ?stdClass $parent = null): void
+    private function collect(stdClass $record, ?string $parentType, array &$found, ?stdClass $parent = null): void
     {
         if (Json::optBool($record, 'completeDefinition') !== true)
             return;
 
         $id = Json::string($record, 'id');
         $type = $this->typeOf($record, $parentType, $parent);
-
-        $fields = [];
 
         foreach (Json::children($record) as $child)
         {
@@ -113,15 +155,31 @@ final class ProbeGenerator
 
             if (Json::optBool($child, 'isBitfield') === true)
                 throw new TransformException("$id.$name is a bit-field, which offsetof can't measure");
-
-            $fields []= $name;
         }
 
-        $byFile[$this->fileOf($id)] []= new ProbedRecord($this->index++, $id, $type, Json::optString($record, 'tagUsed') === 'union', $fields);
+        $found[$this->fileOf($id)] []= [$record, $id, $type, Json::optString($record, 'tagUsed') === 'union', $parentType ?? ''];
 
         foreach (Json::children($record) as $child)
             if (Json::optString($child, 'kind') === 'RecordDecl')
-                $this->collect($child, $type, $byFile, $record);
+                $this->collect($child, $type, $found, $record);
+    }
+
+    private function probed(stdClass $record, string $id, string $type, bool $isUnion): ProbedRecord
+    {
+        $fields = [];
+
+        foreach (Json::children($record) as $child)
+        {
+            if (Json::optString($child, 'kind') !== 'FieldDecl')
+                continue;
+
+            $name = Json::string($child, 'name');
+            $spelled = $this->resolver()->spell(Json::string(Json::optObject($child, 'type') ?? throw new TransformException("$id.$name has no type"), 'qualType'), $type, $name);
+
+            $fields []= new ProbedField($name, $spelled);
+        }
+
+        return new ProbedRecord($this->index++, $id, $type, $isUnion, $fields);
     }
 
     private function typeOf(stdClass $record, ?string $parentType, ?stdClass $parent): string
@@ -198,7 +256,17 @@ final class ProbeGenerator
             $source .= "enum { {$p}_size = sizeof({$record->type}), {$p}_align = _Alignof({$record->type}) };\n";
 
             foreach ($record->fields as $k => $field)
-                $source .= "enum { {$p}_{$k}_offset = __builtin_offsetof({$record->type}, $field), {$p}_{$k}_size = sizeof((({$record->type} *) 0)->$field) };\n";
+            {
+                $source .= "enum { {$p}_{$k}_offset = __builtin_offsetof({$record->type}, {$field->name}), {$p}_{$k}_size = sizeof((({$record->type} *) 0)->{$field->name}) };\n";
+
+                // NB: Whether an integer is signed is clang's to say. An enum is unsigned unless an enumerator is negative
+                if ($field->spelled->kind === SpelledKind::Integer)
+                {
+                    $leaf = "(({$record->type} *) 0)->{$field->name}" . str_repeat('[0]', count($field->spelled->dims));
+
+                    $source .= "enum { {$p}_{$k}_signed = ((__typeof__($leaf)) -1) < 0 };\n";
+                }
+            }
         }
 
         return $source;

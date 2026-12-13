@@ -7,6 +7,7 @@ final readonly class LayoutField
     public function __construct(
         public string $name,
         public int $offset,
-        public int $size
+        public int $size,
+        public FieldType $type
     ) {}
 }
