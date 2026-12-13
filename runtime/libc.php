@@ -126,9 +126,16 @@ function tolower(int $c): int
 
 // ---------------------------------------------------------------- allocation
 
+/**
+ * A real malloc always has some bytes after a block (its rounding up, and the next block's header), and programs depend on that
+ * without knowing: Doom's IdentifyVersion allocates one byte too few for "%s/doomu.wad" and writes the terminator past the end,
+ * which does nothing in glibc and, with exactly `n` bytes, damaged the next block whenever the length fell on a boundary.
+ */
+const MALLOC_SLACK = 8;
+
 function malloc(int $n): int
 {
-    $address = Machine::$heap->allocate(max($n, 1), 8);
+    $address = Machine::$heap->allocate(max($n, 1) + MALLOC_SLACK, 8);
 
     Machine::$sizes[$address] = $n;
 
@@ -533,11 +540,14 @@ function strcat(int $to, int $from): int
 }
 
 /**
- * Doom waits for the vertical blank (I_WaitVBL) by sleeping, and the clock here is a counter that goes up when asked, not
- * what is on the wall, so there is nothing to wait for.
+ * Doom waits for the vertical blank (I_WaitVBL) by sleeping. Unless the clock is the wall's (for a viewer), it is a counter that
+ * goes up when asked, so there is nothing to wait for.
  */
 function usleep(int $microseconds): int
 {
+    if (Clock::$realTime)
+        \usleep($microseconds);
+
     return 0;
 }
 

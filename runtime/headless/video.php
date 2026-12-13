@@ -15,6 +15,9 @@ final class Video
 {
     /** the palette as it would be shown: 768 bytes, through the gamma table */
     public static string $shown = '';
+
+    /** where finished frames and palettes go to be shown (see Link), if anywhere */
+    public static ?Link $link = null;
 }
 
 function I_InitGraphics(): void
@@ -36,6 +39,7 @@ function I_SetPalette(int $palette): void
         $shown .= \chr((is_int($value) ? $gamma[$value] : 0) & 255);
 
     Video::$shown = $shown;
+    Video::$link?->palette($shown);
 }
 
 function I_UpdateNoBlit(): void
@@ -44,8 +48,15 @@ function I_UpdateNoBlit(): void
 
 function I_FinishUpdate(): void
 {
-    if (Trace::active())
-        Trace::frame(Machine::$memory->readBytes($GLOBALS[G::SCREENS][0], SCREENWIDTH * SCREENHEIGHT), Video::$shown);
+    if (Trace::active() || Video::$link !== null)
+    {
+        $pixels = Machine::$memory->readBytes($GLOBALS[G::SCREENS][0], SCREENWIDTH * SCREENHEIGHT);
+
+        if (Trace::active())
+            Trace::frame($pixels, Video::$shown);
+
+        Video::$link?->frame($pixels);
+    }
 }
 
 function I_ReadScreen(int $scr): void
