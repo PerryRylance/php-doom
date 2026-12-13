@@ -51,6 +51,10 @@ class MemorySemanticsTest extends TestCase
                 new LayoutField('tag', 8, 2, $int(2, true)),
                 new LayoutField('flag', 10, 1, $int(1, false))
             ]),
+            new Layout('ops', 'ops_t', false, 8, 4, [
+                new LayoutField('op', 0, 4, new PointerType()),
+                new LayoutField('arg', 4, 4, $int(4, true))
+            ], ['ops_t']),
             new Layout('box', 'box_t', false, 52, 4, [
                 new LayoutField('items', 0, 48, new ArrayType(new RecordType('rec'), 3)),
                 new LayoutField('count', 48, 4, $int(4, true))
@@ -98,7 +102,7 @@ class MemorySemanticsTest extends TestCase
                 }
         }
 
-        $environment = new FixtureEnvironment($ast, ['rec_t' => 'rec_t', 'box_t' => 'box_t'], self::layouts(), ['rec_t', 'box_t']);
+        $environment = new FixtureEnvironment($ast, ['rec_t' => 'rec_t', 'box_t' => 'box_t', 'ops_t' => 'ops_t'], self::layouts(), ['rec_t', 'box_t', 'ops_t']);
 
         $hidden = [];
 
@@ -124,6 +128,15 @@ class MemorySemanticsTest extends TestCase
             self::$stackTop = $layout->stackTop;
             Stack::$sp = $layout->stackTop;
             $GLOBALS['g_plain'] = 0;
+            $GLOBALS['g_op'] = 0;
+            $GLOBALS['g_proc'] = 0;
+            $GLOBALS['g_sink'] = 0;
+            $GLOBALS['g_table_ops'] = array_fill(0, 3, 0);
+
+            // NB: A struct held as a plain array is nested arrays, as the globals stage writes one
+            $zero = ['a' => 0, 'b' => 0, 'c' => 0, 'd' => 0, 'e' => 0, 'f' => 0];
+            $GLOBALS['g_plain_rec'] = $zero;
+            $GLOBALS['g_plain_recs'] = [$zero, $zero];
             $GLOBALS['g_table'] = array_fill(0, 8, 0);
 
             // NB: The memory has to outlive this closure, and `$M` is a reference to its words

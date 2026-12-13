@@ -56,6 +56,15 @@ final class FunctionTranslator
 
     private int $temporaries = 0;
 
+    /** @var array<string, string> label declaration id => its name in PHP */
+    private array $labels = [];
+
+    /** @var array<string, array{string, string}> */
+    private array $pointerCalls = [];
+
+    /** @var array<string, int> the enumerators of enums declared inside the function */
+    private array $localEnumerators = [];
+
     private Sizes $sizes;
 
     public function __construct(private Environment $environment)
@@ -66,8 +75,10 @@ final class FunctionTranslator
     /**
      * @param array<string, mixed> $function the FunctionDecl
      */
-    public function translate(array $function): string
+    public function translate(array $function, ?string $file = null): string
     {
+        $this->sizes->inFile($file);
+
         $name = $function['name'] ?? null;
 
         if (!is_string($name))
@@ -86,6 +97,8 @@ final class FunctionTranslator
         $this->usesAlloca = false;
         $this->usesMemory = false;
         $this->temporaries = 0;
+        $this->labels = [];
+        $this->localEnumerators = [];
 
         $types = $this->environment->types();
         $parameters = [];
@@ -168,6 +181,9 @@ final class FunctionTranslator
     private function scanFrame(array $node): void
     {
         $id = $node['id'] ?? null;
+
+        if (($node['kind'] ?? null) === 'LabelStmt' && is_string($node['declId'] ?? null) && is_string($node['name'] ?? null))
+            $this->labels[$node['declId']] = $node['name'];
 
         if (($node['kind'] ?? null) === 'DeclRefExpr' && is_array($node['referencedDecl'] ?? null) && in_array($node['referencedDecl']['name'] ?? null, ['alloca', '__builtin_alloca'], true))
             $this->usesAlloca = true;
@@ -295,8 +311,28 @@ final class FunctionTranslator
                 throw $this->error($n, 'a case label outside the top level of a switch');
 
             case 'GotoStmt':
+                $target = $n['targetLabelDeclId'] ?? null;
+
+                if (!is_string($target) || !isset($this->labels[$target]))
+                    throw $this->error($n, 'a goto to a label that was not found');
+
+                $this->line('goto ' . $this->labels[$target] . ';');
+
+                return;
+
             case 'LabelStmt':
-                throw $this->error($n, 'goto is not supported yet');
+                // NB: PHP has goto too, and the same rule that a jump can't go into a loop or a switch, which PHP itself refuses to compile
+                $declaration = $n['declId'] ?? null;
+
+                if (!is_string($declaration) || !isset($this->labels[$declaration]))
+                    throw $this->error($n, 'a label with no id');
+
+                $this->line($this->labels[$declaration] . ':');
+
+                foreach ($this->children($n) as $child)
+                    $this->statement($child);
+
+                return;
 
             default:
                 foreach ($this->expressionStatements($n) as $code)
@@ -509,8 +545,32 @@ final class FunctionTranslator
      */
     private function declaration(array $n): void
     {
+        // NB: An enum declared inside a function isn't in the index, so its enumerators are worked out here: the next after the last unless given
+        if ($this->kind($n) === 'EnumDecl')
+        {
+            $next = 0;
+
+            foreach ($this->children($n) as $constant)
+            {
+                if ($this->kind($constant) !== 'EnumConstantDecl')
+                    continue;
+
+                $given = $this->children($constant);
+                $value = $given === [] ? $next : $this->expr($given[0])->min;
+
+                $this->localEnumerators[$this->text($constant, 'name')] = $value;
+                $next = $value + 1;
+            }
+
+            return;
+        }
+
+        // NB: A type declared inside a function (a struct, a typedef) has nothing to run: its uses carry the type
+        if (in_array($this->kind($n), ['RecordDecl', 'TypedefDecl', 'FunctionDecl'], true))
+            return;
+
         if ($this->kind($n) !== 'VarDecl')
-            throw $this->error($n, 'a declaration that is not a variable');
+            throw $this->error($n, 'a declaration that is not a variable: ' . $this->kind($n));
 
         // NB: A static local lives with the globals, and has its initial value from the compiled object
         if (($n['storageClass'] ?? null) === 'static')
@@ -525,11 +585,58 @@ final class FunctionTranslator
             if ($children === [])
                 return;
 
+            if ($type->kind === TypeKind::Array)
+            {
+                $image = $this->constantImage($n, $type, $children[0]);
+
+                // NB: Not constants, so a value at a time
+                if ($image === null)
+                {
+                    foreach ($this->initialiseInMemory($n, $this->frame[$id], $type, $children[0]) as $line)
+                        $this->line($line);
+
+                    return;
+                }
+
+                $base = $this->frame[$id];
+                $words = unpack('l*', str_pad($image, (strlen($image) + 3) & ~3, "\0")) ?: [];
+
+                $this->usesMemory = true;
+
+                foreach (array_values($words) as $i => $word)
+                    $this->line(Access::write32('($fp + ' . ($base + $i * 4) . ')', is_int($word) ? (string) $word : '0'));
+
+                return;
+            }
+
             if (!$type->isIntLike() && !$type->isFloat())
                 throw $this->error($n, "an initialiser for a local of type $type->text in memory: not translated yet");
 
             foreach ($this->memoryWrite(Lvalue::memory($this->frameAddress($id), $type), $this->expr($children[0])) as $line)
                 $this->line($line);
+
+            return;
+        }
+
+        // NB: An array that nothing points at is a plain PHP array, filled as C fills it: what the initialiser gives, then zeros
+        if ($type->kind === TypeKind::Array)
+        {
+            $value = $this->arrayValue($n, $type, $children[0] ?? null);
+            $name = $this->declare($n);
+
+            $this->line("\$$name = $value;");
+
+            return;
+        }
+
+        if ($type->kind === TypeKind::Record)
+        {
+            if ($children !== [])
+                throw $this->error($n, "an initialiser for a local of type $type->text: not translated yet");
+
+            $name = $this->declare($n);
+
+            $this->line("\$$name = " . (new RecordShape($this->sizes->layouts()))->zero($this->sizes->layoutOf($type)->id) . ';');
 
             return;
         }
@@ -543,6 +650,218 @@ final class FunctionTranslator
         $value = $children === [] ? ($type->isFloat() ? '0.0' : '0') : $this->expr($children[0])->value();
 
         $this->line("\$$name = $value;");
+    }
+
+    /**
+     * The PHP array for a C array of a plain type, from its initialiser (a list, a string, or none, which is zeros).
+     *
+     * @param array<string, mixed> $at where, for an error
+     * @param array<string, mixed>|null $initialiser
+     */
+    private function arrayValue(array $at, CType $type, ?array $initialiser): string
+    {
+        $element = $type->element ?? throw $this->error($at, 'an array of nothing');
+        $count = $type->count ?? throw $this->error($at, 'an array with no size');
+
+        $values = [];
+
+        if ($initialiser !== null && $this->kind($initialiser) === 'StringLiteral')
+        {
+            if (!$element->isInteger() || $element->bits !== 8)
+                throw $this->error($at, 'a string initialising something that is not a char array');
+
+            foreach (str_split(CString::decode($this->text($initialiser, 'value'))) as $byte)
+                $values []= (string) (ord($byte) >= 128 && $element->signed ? ord($byte) - 256 : ord($byte));
+        }
+        else if ($initialiser !== null)
+        {
+            if ($this->kind($initialiser) !== 'InitListExpr')
+                throw $this->error($at, 'an array initialised by something other than a list');
+
+            foreach ($this->initialiserItems($initialiser) as $item)
+            {
+                if ($element->kind === TypeKind::Array)
+                    $values []= $this->arrayValue($at, $element, $item);
+                else if ($element->isIntLike() || $element->isFloat())
+                    $values []= $this->expr($item)->value();
+                else if ($element->kind === TypeKind::Record)
+                    throw $this->error($at, "an initialiser for an array of $element->text: not translated yet");
+                else
+                    throw $this->error($at, "an array of $element->text that isn't in memory: not translated yet");
+            }
+        }
+
+        if (count($values) > $count)
+            throw $this->error($at, 'an initialiser with more elements than the array');
+
+        $zero = $this->zero($element, $at);
+
+        if ($values === [])
+            return "array_fill(0, $count, $zero)";
+
+        if (count($values) < $count)
+            return '[...[' . implode(', ', $values) . '], ...array_fill(0, ' . ($count - count($values)) . ", $zero)]";
+
+        return '[' . implode(', ', $values) . ']';
+    }
+
+    /**
+     * The statements that give an array in the frame its initial values, one element at a time: what the initialiser gives, and zeros for the rest.
+     *
+     * @param array<string, mixed> $at
+     * @param array<string, mixed>|null $initialiser
+     * @return list<string>
+     */
+    private function initialiseInMemory(array $at, int $offset, CType $type, ?array $initialiser): array
+    {
+        $address = fn(int $at) => new Expr($at === 0 ? '$fp' : "(\$fp + $at)", CType::pointer());
+
+        if ($type->kind !== TypeKind::Array)
+        {
+            if (!$type->isIntLike())
+                throw $this->error($at, "an initialiser for $type->text in memory: not translated yet");
+
+            $value = $initialiser === null ? Expr::constant(0, $type) : $this->expr($initialiser);
+
+            return $this->memoryWrite(Lvalue::memory($address($offset), $type), $value);
+        }
+
+        $element = $type->element ?? throw $this->error($at, 'an array of nothing');
+        $size = $this->sizes->sizeOf($element);
+        $lines = [];
+
+        if ($initialiser !== null && $this->kind($initialiser) === 'StringLiteral')
+        {
+            $bytes = str_pad(CString::decode($this->text($initialiser, 'value')), $type->count ?? 0, "\0");
+
+            foreach (str_split($bytes) as $i => $byte)
+                foreach ($this->memoryWrite(Lvalue::memory($address($offset + $i), $element), Expr::constant(ord($byte), CType::int(32, true))) as $line)
+                    $lines []= $line;
+
+            return $lines;
+        }
+
+        $items = $initialiser === null ? [] : $this->initialiserItems($initialiser);
+
+        for ($i = 0; $i < ($type->count ?? 0); $i++)
+            $lines = [...$lines, ...$this->initialiseInMemory($at, $offset + $i * $size, $element, $items[$i] ?? null)];
+
+        return $lines;
+    }
+
+    /**
+     * The bytes of an array of integers or pointers that is initialised with constants (a list, nested lists, a string), as the
+     * memory holds them: the values it is given, and zeros for the rest. Null if some value isn't a constant.
+     *
+     * @param array<string, mixed> $at
+     * @param array<string, mixed>|null $initialiser
+     */
+    private function constantImage(array $at, CType $type, ?array $initialiser): ?string
+    {
+        $element = $type->element ?? throw $this->error($at, 'an array of nothing');
+        $count = $type->count ?? throw $this->error($at, 'an array with no size');
+        $items = [];
+
+        if ($initialiser !== null && $this->kind($initialiser) === 'StringLiteral')
+        {
+            if (!$element->isInteger() || $element->bits !== 8)
+                throw $this->error($at, 'a string initialising something that is not a char array');
+
+            $bytes = CString::decode($this->text($initialiser, 'value'));
+
+            return substr(str_pad($bytes, $count, "\0"), 0, $count);
+        }
+
+        if ($initialiser !== null)
+        {
+            if ($this->kind($initialiser) !== 'InitListExpr')
+                throw $this->error($at, 'an array initialised by something other than a list');
+
+            $items = $this->initialiserItems($initialiser);
+        }
+
+        if (count($items) > $count)
+            throw $this->error($at, 'an initialiser with more elements than the array');
+
+        $image = '';
+
+        for ($i = 0; $i < $count; $i++)
+        {
+            $item = $items[$i] ?? null;
+
+            if ($element->kind === TypeKind::Array)
+            {
+                $inner = $this->constantImage($at, $element, $item);
+
+                if ($inner === null)
+                    return null;
+
+                $image .= $inner;
+            }
+            else if ($element->isIntLike())
+            {
+                $width = $element->isPointer() ? 32 : $element->bits;
+                $value = 0;
+
+                if ($item !== null)
+                {
+                    $given = $this->expr($item);
+
+                    if (!$given->isConstant())
+                        return null;
+
+                    $value = $given->min;
+                }
+
+                $image .= substr(pack('V', $value & 0xFFFFFFFF), 0, intdiv($width, 8));
+            }
+            else
+                throw $this->error($at, "an array of $element->text initialised in memory: not translated yet");
+        }
+
+        return $image;
+    }
+
+    /**
+     * The elements an initialiser list gives. When it gives fewer than the array has, clang's JSON puts them in `array_filler`
+     * instead of `inner`, after the filler (an ImplicitValueInitExpr) that stands for the rest.
+     *
+     * @param array<string, mixed> $list
+     * @return list<array<string, mixed>>
+     */
+    private function initialiserItems(array $list): array
+    {
+        if (!isset($list['array_filler']) || !is_array($list['array_filler']))
+            return $this->children($list);
+
+        $items = [];
+
+        foreach ($list['array_filler'] as $item)
+        {
+            if (!is_array($item))
+                throw $this->error($list, 'a filler that is not a node');
+
+            /** @var array<string, mixed> $item */
+            if (($item['kind'] ?? null) !== 'ImplicitValueInitExpr')
+                $items []= $item;
+        }
+
+        return [...$items, ...$this->children($list)];
+    }
+
+    /**
+     * @param array<string, mixed> $at
+     */
+    private function zero(CType $type, array $at): string
+    {
+        return match (true)
+        {
+            $type->isFloat() => '0.0',
+            $type->isIntLike() => '0',
+            $type->kind === TypeKind::Array => $this->arrayValue($at, $type, null),
+            $type->kind === TypeKind::Record => (new RecordShape($this->sizes->layouts()))->zero($this->sizes->layoutOf($type)->id),
+            default => throw $this->error($at, "a zero of type $type->text that isn't in memory: not translated yet")
+        };
     }
 
     /**
@@ -622,7 +941,8 @@ final class FunctionTranslator
     }
 
     /**
-     * A struct assigned to another, which is a copy of its bytes.
+     * A struct assigned to another. Between two in memory that is a copy of the bytes; a struct held as a plain array on one
+     * side is read from or written to memory field by field, from the layout, and between two plain ones PHP's arrays copy by value.
      *
      * @param array<string, mixed> $right the value
      * @param array<string, mixed> $n
@@ -634,12 +954,51 @@ final class FunctionTranslator
 
         $from = $this->lvalue($right);
 
-        if ($to->address === null || $from->address === null)
-            throw $this->error($n, 'a copy of a struct that is not in memory at both ends: not translated yet');
+        if ($to->address !== null && $from->address !== null)
+        {
+            $this->usesMemory = true;
 
-        $this->usesMemory = true;
+            return 'memcopy(' . $to->address->value() . ', ' . $from->address->value() . ', ' . $this->sizes->sizeOf($to->type) . ');';
+        }
 
-        return 'memcopy(' . $to->address->value() . ', ' . $from->address->value() . ', ' . $this->sizes->sizeOf($to->type) . ');';
+        if ($to->address === null && $from->address === null)
+            return $to->place() . ' = ' . $from->place() . ';';
+
+        $shape = new RecordShape($this->sizes->layouts());
+        $id = $this->sizes->layoutOf($to->type)->id;
+
+        if (!$to->pure || !$from->pure)
+            throw $this->error($n, 'a struct copy where a side has side effects in it');
+
+        // NB: The memory side's address, kept in a variable if it isn't one, since it is used for every field
+        $memory = $to->address !== null ? $to : $from;
+        $address = $memory->address ?? throw new \LogicException('no address');
+        $base = $address->code;
+        $prefix = '';
+
+        if (preg_match('/^(\$[A-Za-z_][A-Za-z0-9_]*|\d+)$/', $base) !== 1)
+        {
+            $variable = '$_c' . (++$this->temporaries);
+            $prefix = "$variable = $base; ";
+            $base = $variable;
+        }
+
+        if ($from->address !== null)
+        {
+            // NB: Memory to a plain struct
+            $built = $shape->build($id, fn(int $offset, CType $type) => $this->memoryRead(new Expr($offset === 0 ? $base : "($base + $offset)", CType::pointer($type)), $type)->value());
+
+            return $prefix . $to->place() . " = $built;";
+        }
+
+        // NB: A plain struct to memory
+        $lines = [];
+
+        foreach ($shape->leaves($id) as [$path, $offset, $type])
+            foreach ($this->memoryWrite(Lvalue::memory(new Expr($offset === 0 ? $base : "($base + $offset)", CType::pointer($type)), $type), new Expr($from->place() . $path, $type)) as $line)
+                $lines []= $line;
+
+        return $prefix . '{ ' . implode(' ', $lines) . ' }';
     }
 
     /**
@@ -977,7 +1336,7 @@ final class FunctionTranslator
         if (($declaration['kind'] ?? null) === 'EnumConstantDecl')
         {
             $name = $this->text($declaration, 'name');
-            $value = $this->environment->enumerator($name) ?? throw $this->error($n, "an enumerator $name that has no value");
+            $value = $this->localEnumerators[$name] ?? $this->environment->enumerator($name) ?? throw $this->error($n, "an enumerator $name that has no value");
 
             return Expr::constant($value, CType::fromNode($this->node($n, 'type'), $this->environment->types()));
         }
@@ -1113,16 +1472,23 @@ final class FunctionTranslator
         $name = $this->text($n, 'name');
         $base = $this->children($n)[0];
         $type = CType::fromNode($this->node($n, 'type'), $this->environment->types());
+        $unnamed = $type->kind === TypeKind::Record && str_contains($type->text, 'unnamed');
 
         if ($n['isArrow'] ?? false)
         {
             $pointer = $this->expr($base);
             $record = CType::fromNode($this->node($base, 'type'), $this->environment->types())->element ?? throw $this->error($n, 'a -> on a pointer to nothing');
 
+            if ($unnamed)
+                $type = $this->sizes->fieldRecord($record, $name) ?? $type;
+
             return Lvalue::memory($this->plus($pointer, $this->sizes->offsetOf($record, $name)), $type, !$this->hasSideEffects($base));
         }
 
         $struct = $this->lvalue($base);
+
+        if ($unnamed)
+            $type = $this->sizes->fieldRecord($struct->type, $name) ?? $type;
 
         if (!$struct->inMemory())
             return Lvalue::plain($struct->place() . "['$name']", $type, $struct->pure);
@@ -1216,11 +1582,43 @@ final class FunctionTranslator
                 return $this->retyped($this->addressOf($this->lvalue($inner), $n), $to);
 
             case 'FunctionToPointerDecay':
-                throw $this->error($n, 'a function used as a value (a pointer to it): not translated yet');
+                return $this->functionPointer($inner, $to, $n);
 
             default:
                 throw $this->error($n, "a cast of kind " . (is_string($kind) ? $kind : '?') . ': not translated yet');
         }
+    }
+
+    /**
+     * @param array<string, mixed> $n
+     */
+    private function isFunction(array $n): bool
+    {
+        while ($this->kind($n) === 'ParenExpr')
+            $n = $this->children($n)[0];
+
+        return $this->kind($n) === 'DeclRefExpr' && is_array($n['referencedDecl'] ?? null) && ($n['referencedDecl']['kind'] ?? null) === 'FunctionDecl';
+    }
+
+    /**
+     * A function used as a pointer: its index in the function table (0 is NULL).
+     *
+     * @param array<string, mixed> $function a DeclRefExpr to a function, or `*pointer`
+     * @param array<string, mixed> $n
+     */
+    private function functionPointer(array $function, CType $to, array $n): Expr
+    {
+        while ($this->kind($function) === 'ParenExpr')
+            $function = $this->children($function)[0];
+
+        // NB: `*fp` is a function, which decays straight back to the pointer
+        if ($this->kind($function) === 'UnaryOperator' && ($function['opcode'] ?? null) === '*')
+            return $this->retyped($this->expr($this->children($function)[0]), $to);
+
+        if (!$this->isFunction($function))
+            throw $this->error($n, 'a function pointer from something that is not a named function');
+
+        return Expr::constant($this->environment->functionIndex($this->node($function, 'referencedDecl')), $to);
     }
 
     private function retyped(Expr $e, CType $to): Expr
@@ -1249,7 +1647,10 @@ final class FunctionTranslator
         {
             $operand = $this->children($n)[0];
 
-            // NB: A function's address is an index in the function table, which isn't translated yet
+            // NB: A function's address is its index in the function table
+            if ($this->isFunction($operand))
+                return $this->functionPointer($operand, $type, $n);
+
             return $this->addressOf($this->lvalue($operand), $n);
         }
 
@@ -1278,10 +1679,18 @@ final class FunctionTranslator
         $place = $this->lvalue($this->children($n)[0]);
 
         if ($place->inMemory())
-            throw $this->error($n, 'an increment of something in memory, used as a value: not translated yet');
+        {
+            $address = $place->address ?? throw new \LogicException('no address');
+            $simple = preg_match('/^(\$[A-Za-z_][A-Za-z0-9_]*|\d+)$/', $address->code) === 1;
 
-        $next = $this->incremented($n, $place);
-        $assigned = '(' . $place->place() . ' = ' . $next->value() . ')';
+            // NB: The address is worked out once, into a temporary, because it is used to read and to write
+            $temporary = $simple ? $address->code : '$_i' . (++$this->temporaries);
+            $at = Lvalue::memory(new Expr($temporary, $address->type), $place->type, true);
+            $stored = $this->assignedValue($n, $at, $this->incremented($n, $at));
+            $assigned = $simple ? $stored->code : "[$temporary = {$address->code}, {$stored->code}][1]";
+        }
+        else
+            $assigned = '(' . $place->place() . ' = ' . $this->incremented($n, $place)->value() . ')';
 
         if (!($n['isPostfix'] ?? false))
             return new Expr($assigned, $place->type);
@@ -1380,11 +1789,19 @@ final class FunctionTranslator
         $children = array_slice($children, 1);
         $type = CType::fromNode($this->node($n, 'type'), $this->environment->types());
 
-        while (in_array($this->kind($callee), ['ParenExpr', 'ImplicitCastExpr'], true))
-            $callee = $this->children($callee)[0];
+        // NB: A name used as a function is wrapped in a decay to a pointer, and `(*fp)(x)` is a call through a pointer too
+        while (true)
+        {
+            $kind = $this->kind($callee);
+
+            if ($kind === 'ParenExpr' || ($kind === 'ImplicitCastExpr' && in_array($callee['castKind'] ?? null, ['FunctionToPointerDecay', 'BuiltinFnToFnPtr'], true)) || ($kind === 'UnaryOperator' && ($callee['opcode'] ?? null) === '*' && $this->isFunctionPointer($this->children($callee)[0])))
+                $callee = $this->children($callee)[0];
+            else
+                break;
+        }
 
         if ($this->kind($callee) !== 'DeclRefExpr' || !is_array($callee['referencedDecl'] ?? null) || ($callee['referencedDecl']['kind'] ?? null) !== 'FunctionDecl')
-            throw $this->error($n, 'a call through a function pointer: not translated yet');
+            return $this->pointerCall($n, $callee, $children, $type);
 
         $declaration = $this->node($callee, 'referencedDecl');
         $arguments = array_map(fn(array $argument) => $this->expr($argument)->value(), $children);
@@ -1397,6 +1814,67 @@ final class FunctionTranslator
         $this->calls[$name] = true;
 
         return new Expr($name . '(' . implode(', ', $arguments) . ')', $type);
+    }
+
+    /**
+     * Whether an expression is a pointer to a function (as opposed to a function, which is the same thing before it decays).
+     *
+     * @param array<string, mixed> $n
+     */
+    private function isFunctionPointer(array $n): bool
+    {
+        $type = CType::fromNode($this->node($n, 'type'), $this->environment->types());
+
+        return $type->isPointer() && $type->element !== null && $type->element->kind === TypeKind::Function;
+    }
+
+    /**
+     * A call through a function pointer, which is an index into the function table (runtime/Funcs.php). The call is made by a
+     * helper that translate.php writes for each signature that is called, so the arguments and result have types PHP can check.
+     *
+     * @param array<string, mixed> $n
+     * @param array<string, mixed> $callee
+     * @param list<array<string, mixed>> $arguments
+     */
+    private function pointerCall(array $n, array $callee, array $arguments, CType $type): Expr
+    {
+        $pointer = $this->expr($callee);
+        $code = [];
+        $signature = '';
+
+        foreach ($arguments as $argument)
+        {
+            $value = $this->expr($argument);
+
+            $signature .= $value->type->isFloat() ? 'f' : 'i';
+            $code []= $value->value();
+        }
+
+        $return = match (true)
+        {
+            $type->kind === TypeKind::Void => 'v',
+            $type->isFloat() => 'f',
+            $type->isIntLike() => 'i',
+            default => throw $this->error($n, "a call through a function pointer that returns a $type->text")
+        };
+
+        $helper = "ptrcall_{$return}_$signature";
+
+        $this->pointerCalls[$helper] = [$return, $signature];
+        $this->calls[$helper] = true;
+
+        return new Expr($helper . '(' . implode(', ', [$pointer->value(), ...$code]) . ')', $type);
+    }
+
+    /**
+     * The helpers for calls through function pointers that the functions translated so far make: name => [return, parameters],
+     * as letters (v void, i integer or pointer, f double).
+     *
+     * @return array<string, array{string, string}>
+     */
+    public function pointerCalls(): array
+    {
+        return $this->pointerCalls;
     }
 
     // ---------------------------------------------------------------- helpers

@@ -5,6 +5,7 @@ namespace Tests\Unit\Translate;
 use PerryRylance\PhpDoom\Exceptions\TransformException;
 use PerryRylance\PhpDoom\Translate\Binding;
 use PerryRylance\PhpDoom\Translate\CType;
+use PerryRylance\PhpDoom\Globals\FunctionTable;
 use PerryRylance\PhpDoom\Layout\Layouts;
 use PerryRylance\PhpDoom\Memory\Layout as MemoryLayout;
 use PerryRylance\PhpDoom\Translate\Environment;
@@ -29,6 +30,8 @@ final class FixtureEnvironment implements Environment
 
     private Sizes $sizes;
 
+    private FunctionTable $functions;
+
     /** @var array<string, int> */
     private array $addresses = [];
 
@@ -49,6 +52,17 @@ final class FixtureEnvironment implements Environment
     {
         $this->types = new TypeContext([], $typedefs, $records);
         $this->sizes = new Sizes($layouts ?? new Layouts([]));
+
+        // NB: Every function with a body is in the function table, by name order, as in the real pipeline
+        $names = [];
+
+        foreach (is_array($ast['inner'] ?? null) ? $ast['inner'] : [] as $node)
+            if (is_array($node) && ($node['kind'] ?? null) === 'FunctionDecl' && is_string($node['name'] ?? null))
+                foreach (is_array($node['inner'] ?? null) ? $node['inner'] : [] as $child)
+                    if (is_array($child) && ($child['kind'] ?? null) === 'CompoundStmt')
+                        $names []= $node['name'];
+
+        $this->functions = new FunctionTable($names);
 
         foreach (is_array($ast['inner'] ?? null) ? $ast['inner'] : [] as $node)
         {
@@ -185,6 +199,21 @@ final class FixtureEnvironment implements Environment
     public function localInMemory(string $id): bool
     {
         return isset($this->memoryLocals[$id]);
+    }
+
+    public function functionTable(): FunctionTable
+    {
+        return $this->functions;
+    }
+
+    public function functionIndex(array $declaration): int
+    {
+        $name = $declaration['name'] ?? null;
+
+        if (!is_string($name) || !$this->functions->has($name))
+            throw new TransformException('A pointer to a function that has no body here: ' . json_encode($name));
+
+        return $this->functions->indexOf($name);
     }
 
     public function sizes(): Sizes

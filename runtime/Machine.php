@@ -19,6 +19,9 @@ final class Machine
     /** @var array<int, resource> file descriptor => stream */
     public static array $files = [];
 
+    /** @var array<int, resource> FILE pointer => stream, for what fopen opened */
+    public static array $streams = [];
+
     /** @var array<int, int> allocation address => its size, for realloc */
     public static array $sizes = [];
 
@@ -35,6 +38,7 @@ final class Machine
         self::$memory = $memory ?? new Memory($layout->size);
         self::$heap = new BumpAllocator($layout->heapStart, $layout->heapEnd);
         self::$files = [];
+        self::$streams = [];
         self::$sizes = [];
         self::$output = '';
 

@@ -5,6 +5,7 @@ namespace Tests\Unit\Translate;
 use PerryRylance\PhpDoom\Exceptions\TransformException;
 use PerryRylance\PhpDoom\Translate\CType;
 use PerryRylance\PhpDoom\Translate\Environment;
+use PerryRylance\PhpDoom\Translate\FunctionTableWriter;
 use PerryRylance\PhpDoom\Translate\FunctionTranslator;
 use PerryRylance\PhpDoom\Translate\TypeKind;
 
@@ -69,6 +70,19 @@ final class Differential
                 $this->signatures[$name] = $this->signature($function);
 
             $source .= $translator->translate($function) . "\n";
+        }
+
+        // NB: Pointers to functions index a table, which is part of what the functions are run against
+        if ($this->environment instanceof FixtureEnvironment)
+        {
+            $names = [];
+
+            foreach ($functions as $function)
+                if (is_string($function['name'] ?? null))
+                    $names[$function['name']] = $function['name'];
+
+            $generated = (new FunctionTableWriter())->source($this->environment->functionTable(), $names, $translator->pointerCalls(), '', true);
+            $source .= explode("namespace Doom;\n", $generated, 2)[1];
         }
 
         $native = $this->native($prelude, $sources, $arguments);

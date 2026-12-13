@@ -122,6 +122,11 @@ class DoomFixedTest extends TestCase
                 return 4096;
             }
 
+            public function functionIndex(array $declaration): int
+            {
+                throw new TransformException('This environment has no function pointers');
+            }
+
             public function sizes(): \PerryRylance\PhpDoom\Translate\Sizes
             {
                 return new \PerryRylance\PhpDoom\Translate\Sizes(new \PerryRylance\PhpDoom\Layout\Layouts([]));

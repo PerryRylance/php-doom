@@ -77,6 +77,16 @@ final class Layouts
     }
 
     /**
+     * The ids of the structs that a name stands for, when it is more than one (a private typedef that two files each have).
+     *
+     * @return list<string>
+     */
+    public function ambiguousIds(string $name): array
+    {
+        return $this->ambiguous[$name] ?? [];
+    }
+
+    /**
      * By how C names it: `struct mobj_s`, or `mobj_t`.
      */
     public function find(string $name): Layout

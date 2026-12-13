@@ -4,6 +4,7 @@ namespace PerryRylance\PhpDoom\Translate;
 
 use PerryRylance\PhpDoom\Enum\Enumerations;
 use PerryRylance\PhpDoom\Exceptions\TransformException;
+use PerryRylance\PhpDoom\Globals\FunctionTable;
 use PerryRylance\PhpDoom\Index\Variable;
 use PerryRylance\PhpDoom\Layout\Layouts;
 
@@ -32,6 +33,8 @@ final class IndexedEnvironment implements Environment
 
     /** @var array<string, string> function id => file stem, for the functions that are `static` */
     private array $staticFunctions = [];
+
+    private ?FunctionTable $functionTable = null;
 
     private function __construct() {}
 
@@ -65,6 +68,14 @@ final class IndexedEnvironment implements Environment
 
             $environment->strings[(string) base64_decode($entry[0], true)] = $entry[1];
         }
+
+        // NB: The same numbering the data stage used for the function pointers in the initial data
+        $names = [];
+
+        foreach (glob("$directory/functions/*/*.json") ?: [] as $file)
+            $names []= basename($file, '.json');
+
+        $environment->functionTable = new FunctionTable($names);
 
         $enums = [];
         $enumerations = Enumerations::load("$directory/enums.json");
@@ -207,6 +218,10 @@ final class IndexedEnvironment implements Environment
         $file = explode(':', $id)[0];
         $variable = $this->variables[$id] ?? $this->variables["$file::$name"] ?? $this->variables[$name] ?? null;
 
+        // NB: The standard streams are FILE pointers the C library owns, and here they are constants of the runtime (runtime/libc.php)
+        if ($variable === null && in_array($name, ['stdin', 'stdout', 'stderr'], true))
+            return new Binding('\\Doom\\C_' . strtoupper($name), 1, CType::pointer(CType::record('struct _IO_FILE')));
+
         if ($variable === null)
             throw new TransformException("Nothing is known of the variable $name ($id)");
 
@@ -246,6 +261,23 @@ final class IndexedEnvironment implements Environment
         $stem = is_string($id) ? ($this->staticFunctions[$id] ?? null) : null;
 
         return $stem === null ? $name : "{$stem}_$name";
+    }
+
+    public function functionIndex(array $declaration): int
+    {
+        $name = $declaration['name'] ?? null;
+
+        if (!is_string($name))
+            throw new TransformException('A function with no name');
+
+        try
+        {
+            return ($this->functionTable ?? throw new TransformException('The function table was not loaded'))->indexOf($name);
+        }
+        catch (\InvalidArgumentException $e)
+        {
+            throw new TransformException("$name has no place in the function table (it isn't one of the functions translated)", 0, $e);
+        }
     }
 
     public function string(string $bytes): int

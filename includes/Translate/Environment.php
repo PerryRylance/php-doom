@@ -36,6 +36,13 @@ interface Environment
     public function functionName(array $declaration): string;
 
     /**
+     * A function's index in the function table, which is what a pointer to it is (and 0 is NULL).
+     *
+     * @param array<string, mixed> $declaration the `referencedDecl` of a DeclRefExpr
+     */
+    public function functionIndex(array $declaration): int;
+
+    /**
      * The address of a string literal's bytes (NUL-terminated) in emulated memory.
      */
     public function string(string $bytes): int;

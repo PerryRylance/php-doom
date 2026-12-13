@@ -93,14 +93,22 @@ final readonly class CType
         $type = preg_replace('/\s+/', ' ', $type) ?? $type;
 
         // NB: "int (*)(int)" and "void (*[3])()" are pointers, "int (int)" is a function
+        // NB: "void (*[3])(int)" is an array of three function pointers, "int (*)(int)" one, and "int (*)[3]" is a pointer to an array
+        if (preg_match('/^(.*?)\s*\(\*\[(\d*)\]\)\s*\(.*\)$/', $type, $m) === 1)
+            return self::array(self::pointer(self::function($m[1] . ' ()')), $m[2] === '' ? null : (int) $m[2]);
+
+        if (preg_match('/^(.*?)\s*\(\*\)\s*\(.*\)$/', $type, $m) === 1)
+            return self::pointer(self::function($m[1] . ' ()'));
+
         if (str_contains($type, '(*'))
             return self::pointer();
 
         if (preg_match('/^(enum|struct|union)\b/', $type) === 0 && preg_match('/^(.*?)\s*\(.*\)$/', $type) === 1 && !str_ends_with($type, ']') && !str_ends_with($type, '*'))
             return self::function($type);
 
-        if (preg_match('/^(.*?)\s*\[(\d*)\]$/', $type, $m) === 1)
-            return self::array(self::parse($m[1], $context, $depth + 1), $m[2] === '' ? null : (int) $m[2]);
+        // NB: `int[3][4]` is three arrays of four ints: the first dimension is the outer one
+        if (preg_match('/^([^\[\]]*?)\s*\[(\d*)\]((?:\[\d*\])*)$/', $type, $m) === 1)
+            return self::array(self::parse($m[1] . $m[3], $context, $depth + 1), $m[2] === '' ? null : (int) $m[2]);
 
         if (str_ends_with($type, '*'))
             return self::pointer(self::parse(rtrim(substr($type, 0, -1)), $context, $depth + 1));
@@ -129,6 +137,10 @@ final readonly class CType
 
         if ($type === 'void')
             return self::void();
+
+        // NB: A stdio stream is only ever passed around by pointer, so what is in it is nobody's business here
+        if ($type === 'FILE')
+            return self::record('struct _IO_FILE');
 
         if ($type === 'float' || $type === 'long double')
             throw new TransformException("$type is not supported: only double is (it is the only one Doom uses)");

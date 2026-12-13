@@ -64,8 +64,15 @@ class CTypeTest extends TestCase
 
     public function testPointersAreAddresses(): void
     {
-        foreach (['char *', 'const char *', 'mobj_t *', 'int (*)(int)', 'void (*[3])()'] as $spelled)
+        foreach (['char *', 'const char *', 'mobj_t *', 'int (*)(int)'] as $spelled)
             $this->assertSame(TypeKind::Pointer, CType::parse($spelled, $this->context())->kind, $spelled);
+
+        // NB: A pointer to a function is a pointer to something that is a function, and three of them are an array
+        $function = CType::parse('int (*)(int)', $this->context());
+        $this->assertSame(TypeKind::Function, $function->element?->kind);
+
+        $table = CType::parse('void (*[3])()', $this->context());
+        $this->assertSame([TypeKind::Array, 3, TypeKind::Pointer], [$table->kind, $table->count, $table->element?->kind]);
 
         $this->assertSame([0, 4294967295], [CType::pointer()->min(), CType::pointer()->max()]);
     }

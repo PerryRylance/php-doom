@@ -191,7 +191,7 @@ const SEEK_END = 2;
 function open(int $path, int $flags): int
 {
     $name = Machine::$memory->readCString($path);
-    $stream = is_file($name) ? @fopen($name, 'rb') : false;
+    $stream = is_file($name) ? @\fopen($name, 'rb') : false;
 
     if ($stream === false)
         return -1;
@@ -211,7 +211,7 @@ function close(int $fd): int
     if (!isset(Machine::$files[$fd]))
         return -1;
 
-    fclose(Machine::$files[$fd]);
+    \fclose(Machine::$files[$fd]);
     unset(Machine::$files[$fd]);
 
     return 0;
@@ -224,7 +224,7 @@ function read(int $fd, int $buffer, int $n): int
     if ($stream === null || $n < 0)
         return -1;
 
-    $bytes = $n === 0 ? '' : (string) fread($stream, $n);
+    $bytes = $n === 0 ? '' : (string) \fread($stream, $n);
 
     if ($bytes !== '')
         Machine::$memory->writeBytes($buffer, $bytes);
@@ -325,7 +325,7 @@ function print_out(string $text): void
     Machine::$output .= $text;
 
     if (Machine::$echo)
-        fwrite(STDOUT, $text);
+        \fwrite(STDOUT, $text);
 }
 
 function printf(int $format, int|float ...$arguments): int
@@ -344,4 +344,104 @@ function sprintf(int $to, int $format, int|float ...$arguments): int
     Machine::$memory->writeBytes($to, $text . "\0");
 
     return \strlen($text);
+}
+
+// ---------------------------------------------------------------- streams
+
+/** The standard streams, as the FILE pointers the C library would have given: addresses that are never dereferenced */
+const C_STDIN = 1;
+const C_STDOUT = 2;
+const C_STDERR = 3;
+
+/**
+ * Streams opened with fopen: FILE pointer => the PHP stream. A FILE pointer is a small number here, not an address in memory.
+ */
+function fopen(int $path, int $mode): int
+{
+    $stream = @\fopen(Machine::$memory->readCString($path), Machine::$memory->readCString($mode));
+
+    if ($stream === false)
+        return 0;
+
+    $file = 16;
+
+    while (isset(Machine::$streams[$file]))
+        $file += 16;
+
+    Machine::$streams[$file] = $stream;
+
+    return $file;
+}
+
+function fclose(int $file): int
+{
+    if (!isset(Machine::$streams[$file]))
+        return -1;
+
+    \fclose(Machine::$streams[$file]);
+    unset(Machine::$streams[$file]);
+
+    return 0;
+}
+
+function stream_write(int $file, string $bytes): void
+{
+    if ($file === C_STDOUT)
+        print_out($bytes);
+    else if ($file === C_STDERR)
+        \fwrite(STDERR, $bytes);
+    else
+        \fwrite(Machine::$streams[$file] ?? throw new RuntimeException("Write to $file, which is not an open stream"), $bytes);
+}
+
+function fprintf(int $file, int $format, int|float ...$arguments): int
+{
+    $text = format($format, array_values($arguments));
+
+    stream_write($file, $text);
+
+    return \strlen($text);
+}
+
+function fputs(int $text, int $file): int
+{
+    stream_write($file, Machine::$memory->readCString($text));
+
+    return 1;
+}
+
+function fwrite(int $buffer, int $size, int $count, int $file): int
+{
+    stream_write($file, Machine::$memory->readBytes($buffer, $size * $count));
+
+    return $count;
+}
+
+function fread(int $buffer, int $size, int $count, int $file): int
+{
+    $stream = Machine::$streams[$file] ?? throw new RuntimeException("Read from $file, which is not an open stream");
+    $length = $size * $count;
+    $bytes = $length < 1 ? '' : (string) \fread($stream, $length);
+
+    if ($bytes !== '')
+        Machine::$memory->writeBytes($buffer, $bytes);
+
+    return $size === 0 ? 0 : intdiv(\strlen($bytes), $size);
+}
+
+function fflush(int $file): int
+{
+    return 0;
+}
+
+// ---------------------------------------------------------------- conversions
+
+/**
+ * atoi: an optional sign and digits, after any white space, and 0 if there aren't any.
+ */
+function atoi(int $s): int
+{
+    preg_match('/^\s*([-+]?\d+)/', Machine::$memory->readCString($s), $m);
+
+    return isset($m[1]) ? (((int) $m[1]) << 32) >> 32 : 0;
 }

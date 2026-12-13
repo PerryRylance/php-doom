@@ -403,3 +403,191 @@ int compound_d_to_i(int a, double b)
 double ident_d(double a) { return a; }
 double tern_d(int a, double b, double c) { return a ? b : c; }
 double accumulate_d(int n) { double s = 0; for (int i = 0; i < n && i < 10; i++) s += i * 0.5; return s; }
+
+// ---- goto
+
+int goto_forward(int v)
+{
+    int r = 0;
+
+    if (v > 5)
+        goto big;
+
+    r = 1;
+
+    if (v < 0)
+        goto done;
+
+    r += 10;
+
+big:
+    r += 100;
+
+done:
+    return r + v;
+}
+
+int goto_loop(int v)
+{
+    int i = 0, s = 0;
+
+again:
+    s += i;
+    i++;
+
+    if (i < (v & 7))
+        goto again;
+
+    return s;
+}
+
+int goto_out_of_loops(int v)
+{
+    int i, j, s = 0;
+
+    for (i = 0; i < 5; i++)
+    {
+        for (j = 0; j < 5; j++)
+        {
+            if (i * j == (v & 15))
+                goto found;
+
+            s++;
+        }
+    }
+
+    s = -1;
+
+found:
+    return s;
+}
+
+int goto_out_of_switch(int v)
+{
+    switch (v & 3)
+    {
+        case 0:
+            goto a;
+
+        case 1:
+            v += 10;
+            break;
+
+        default:
+            goto b;
+    }
+
+    v += 1;
+
+a:
+    v += 100;
+
+b:
+    return v;
+}
+
+int goto_into_block(int v)
+{
+    int r = 0;
+
+    if (v > 3)
+        goto inner;
+
+    r = 5;
+
+    if (v > 0)
+    {
+        r += 1;
+inner:
+        r += v;
+    }
+
+    return r;
+}
+
+int goto_retry(int v)
+{
+    int n = 0;
+
+retry:
+    if (++n < 3)
+    {
+        v += n;
+        goto retry;
+    }
+
+    return v * 10 + n;
+}
+
+// ---- plain arrays as locals
+
+int local_array_zero(int v)
+{
+    int a[5] = {0};
+    int s = 0;
+
+    for (int i = 0; i < 5; i++)
+        s += a[i] * 3;
+
+    a[v & 3] = v;
+    a[4] = v + 1;
+
+    return s + a[0] + a[1] + a[2] + a[3] + a[4];
+}
+
+int local_array_init(int v)
+{
+    int a[4] = {1, 2, 3, v};
+    int b[6] = {5, v};
+    unsigned char c[4] = {255, 1};
+    short d[3] = {-1, v, 3};
+    int s = 0;
+
+    for (int i = 0; i < 6; i++)
+        s += b[i] * (i + 1);
+
+    c[2] = v;
+    c[1] += 255;
+    d[0]--;
+
+    return s + a[0] + a[3] * 7 + c[0] + c[1] * 3 + c[2] * 5 + c[3] + d[0] + d[1] * 3 + d[2];
+}
+
+int local_array_2d(int v)
+{
+    int g[3][4] = {{1, 2}, {3}, {v, v, v, v}};
+    int s = 0;
+
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 4; j++)
+            s += g[i][j] * (i * 4 + j + 1);
+
+    g[1][2] = v;
+
+    return s + g[1][2] + g[2][3];
+}
+
+int local_array_string(int v)
+{
+    char t[8] = "abc";
+    char u[] = "xy";
+    int s = 0;
+
+    for (int i = 0; i < 8; i++)
+        s += t[i] * (i + 1);
+
+    return s + u[0] + u[1] + u[2] + (v & 1);
+}
+
+// ---- enums declared inside a function
+
+int local_enum(int v)
+{
+    enum { A_ = 1, B_ = 4, C_, D_ = B_ * 3, E_ };
+    int r = v & 3;
+
+    if (r == 1)
+        return v + C_;
+
+    return D_ + A_ + r + E_ * 100;
+}
