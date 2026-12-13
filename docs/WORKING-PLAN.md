@@ -11,7 +11,7 @@ Constraints that follow from this:
 ## Phase 0: Housekeeping
 1. ~~Commit or stash the current WIP so we start from a clean tree.~~
 2. ~~Untrack `.phpunit.result.cache` and add it to `.gitignore`.~~
-3. Fix the enum translation (explicit initialisers must update the running value: `enum { A = 5, B }` gives B = 6). Write the failing test first.
+3. ~~Fix the enum translation (explicit initialisers must update the running value: `enum { A = 5, B }` gives B = 6). Write the failing test first.~~
 4. Fix the Dockerfile (`apt install -y`, the broken `base=$(...)` loop, submodule handling) and pin the clang version, because the JSON AST format changes between releases. `scripts/generate-asts.sh` is the working copy to crib from.
 
 ## Phase 1: Decisions that everything else depends on

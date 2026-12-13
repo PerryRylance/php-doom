@@ -22,7 +22,7 @@ class Enum extends Translator
         $inner = $this->query("$path.inner", $document);
 
         $lines = [];
-        $index = 0;
+        $next = 0; // NB: C semantics, an enumerator without an initialiser is the previous value + 1
 
         foreach($inner->decode()[0] as $obj)
         {
@@ -33,9 +33,6 @@ class Enum extends Translator
                 throw new TranslationException("Expected 'type.qualType' to be " . Clang::INT);
 
             $name = $obj->name;
-
-            if(isset($this->declared[$name]))
-                continue;
 
             if(property_exists($obj, 'inner'))
             {
@@ -50,7 +47,12 @@ class Enum extends Translator
                     throw new TranslationException("Unknown qualType '{$constant->type->qualType}'");
             }
             else
-                $value = $index++;
+                $value = $next;
+
+            $next = $value + 1;
+
+            if(isset($this->declared[$name]))
+                continue; // NB: Same enum seen from another translation unit
 
             $lines []= "define('$name', $value);";
 

@@ -103,6 +103,23 @@ class EnumTest extends TranslationTestCase
         );
     }
 
+    public function testImplicitValuesContinueFromExplicitInitialisers(): void
+    {
+        // enum { TST_A = 5, TST_B, TST_C, TST_D = 20, TST_E, TST_F = -3, TST_G }
+        $this->assertBackedEnum(
+            './tests/Fixtures/enum-continuation.json',
+            [
+                'TST_A' => 5,
+                'TST_B' => 6,
+                'TST_C' => 7,
+                'TST_D' => 20,
+                'TST_E' => 21,
+                'TST_F' => -3,
+                'TST_G' => -2
+            ]
+        );
+    }
+
     public function testScanner(): void
     {
         $this->assertExclusivelyScansPath(
