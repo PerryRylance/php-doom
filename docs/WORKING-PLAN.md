@@ -15,7 +15,7 @@ Constraints that follow from this:
 4. ~~Fix the Dockerfile (`apt install -y`, the broken `base=$(...)` loop, submodule handling) and pin the clang version, because the JSON AST format changes between releases. `scripts/generate-asts.sh` is the working copy to crib from.~~
 
 ## Phase 1: Decisions that everything else depends on
-5. Settle the target ABI. Proposal: i386 (`-m32`), 4-byte pointers, used for the AST dump, the memory layout and the reference build alike. If these disagree nothing lines up.
+5. ~~Settle the target ABI. Proposal: i386 (`-m32`), 4-byte pointers, used for the AST dump, the memory layout and the reference build alike. If these disagree nothing lines up.~~
 6. Settle how we get struct layout. The JSON AST has no sizes or offsets, so take them from clang (`-Xclang -fdump-record-layouts`) rather than computing alignment ourselves.
 7. Settle which variables live in emulated memory. Proposal: anything address-taken, any array and any struct lives in memory; unaddressed scalars are plain PHP variables.
 
