@@ -16,16 +16,22 @@ Constraints that follow from this:
 
 ## Phase 1: Decisions that everything else depends on
 5. ~~Settle the target ABI. Proposal: i386 (`-m32`), 4-byte pointers, used for the AST dump, the memory layout and the reference build alike. If these disagree nothing lines up.~~
-6. Settle how we get struct layout. The JSON AST has no sizes or offsets, so take them from clang (`-Xclang -fdump-record-layouts`) rather than computing alignment ourselves.
-7. Settle which variables live in emulated memory. Proposal: anything address-taken, any array and any struct lives in memory; unaddressed scalars are plain PHP variables.
+6. Settle which variables live in emulated memory. Proposal: anything address-taken, any array and any struct lives in memory; unaddressed scalars are plain PHP variables.
 
 ## Phase 2: Optimise the source we're working from
-8. Replace the JSONPath walk with a single streamed pass over the ASTs (`pcrov/jsonreader`), producing one compact declaration index of our own:
+7. Replace the JSONPath walk with a single streamed pass over the ASTs (`pcrov/jsonreader`), producing one compact declaration index of our own:
    - dedupe by clang node `id`, which fixes the duplicate typedefs/structs
    - track `loc.file` statefully, because clang omits it when unchanged, which fixes the deprecation warnings
    - skip system headers early
    - the multi-hundred-MB ASTs are never loaded whole again
-9. Memory budget is a gate on step 8, not an observation afterwards: the build must stay inside the budget above.
+8. Get struct layout (sizes and offsets) from clang for the i386 target, rather than computing alignment ourselves. Findings so far (clang 18):
+   - the JSON AST contains no layout data at all
+   - `-Xclang -fdump-record-layouts` prints to stdout (so it can't share a run with the AST dump), has no field names, and is lazy: it only lays out records the translation unit needed, so some structs silently never appear, even with `-complete`
+   - so instead, generate a probe C file from the declaration index in step 7 with one constant per struct and field, e.g. `enum { SIZE_foo_t = sizeof(foo_t) }; enum { OFF_foo_t_bar = __builtin_offsetof(foo_t, bar) };`. Clang evaluates these into `ConstantExpr` values in the JSON AST, which is the same shape the enum translator already reads
+   - the result is named, covers exactly the structs we ask for, and a bad field name is a compile error rather than a silent gap
+   - bitfields can't be probed with `offsetof`; handle them separately if Doom turns out to have any
+   Do this after step 7: it needs the index's struct and field names, and probing before the AST dedupe would be needlessly slow.
+9. Memory budget is a gate on steps 7 and 8, not an observation afterwards: the build must stay inside the budget above.
 10. With JSONPath gone, delete the path cache, `assertKind` and the `QueriesJsonDocument` trait rather than fixing them. Replace with proper assertions that report the failing node in the error. Whatever remains cached must be keyed on the AST contents or mtime so regeneration invalidates it.
 
 ## Phase 3: Memory model and struct codec
