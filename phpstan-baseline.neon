@@ -1,0 +1,505 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: doom.php
+
+		-
+			message: '#^Method PerryRylance\\PhpDoom\\AstDocument\:\:create\(\) should return Remorhaz\\JSON\\Data\\Value\\DecodedJson\\NodeObjectValue but returns Remorhaz\\JSON\\Data\\Value\\NodeValueInterface\.$#'
+			identifier: return.type
+			count: 1
+			path: includes/AstDocument.php
+
+		-
+			message: '#^Parameter \#1 \$json of function json_decode expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/AstDocument.php
+
+		-
+			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: includes/Contexts/Context.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: includes/Contexts/Context.php
+
+		-
+			message: '#^Class PerryRylance\\PhpDoom\\Contexts\\Context has an uninitialized readonly property \$pathsByFilename\. Assign it in the constructor\.$#'
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: includes/Contexts/Context.php
+
+		-
+			message: '#^Parameter \#1 \$pattern of function glob expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/Contexts/Context.php
+
+		-
+			message: '#^Part \$path \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 1
+			path: includes/Contexts/Context.php
+
+		-
+			message: '#^Property PerryRylance\\PhpDoom\\Contexts\\Context\:\:\$pathsByFilename type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: includes/Contexts/Context.php
+
+		-
+			message: '#^Readonly property PerryRylance\\PhpDoom\\Contexts\\Context\:\:\$pathsByFilename is assigned outside of the constructor\.$#'
+			identifier: property.readOnlyAssignNotInConstructor
+			count: 1
+			path: includes/Contexts/Context.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$inner\.$#'
+			identifier: property.notFound
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Cannot access property \$id on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Cannot access property \$inner on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Cannot access property \$name on mixed\.$#'
+			identifier: property.nonObject
+			count: 6
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Cannot access property \$ownedTagDecl on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Cannot access property \$qualType on mixed\.$#'
+			identifier: property.nonObject
+			count: 4
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Cannot access property \$type on mixed\.$#'
+			identifier: property.nonObject
+			count: 6
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Cannot access property \$typeAliasDeclId on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Method PerryRylance\\PhpDoom\\Contexts\\Struct\:\:getDependencies\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Method PerryRylance\\PhpDoom\\Contexts\\Struct\:\:init\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Parameter \#1 \$element of method MJS\\TopSort\\Implementations\\ArraySort\:\:add\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Parameter \#1 \$id of method PerryRylance\\PhpDoom\\Contexts\\Struct\:\:queryWhereId\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Parameter \#1 \$obj of method PerryRylance\\PhpDoom\\Contexts\\Struct\:\:getDependencies\(\) expects object, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Parameter \#1 \$object_or_class of function property_exists expects object\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Parameter \#2 \$dependencies of method MJS\\TopSort\\Implementations\\ArraySort\:\:add\(\) expects array\<string\>, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Parameter \#2 \$subject of function preg_match expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Part \$obj\-\>name \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 3
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Possibly invalid array key type mixed\.$#'
+			identifier: offsetAccess.invalidOffset
+			count: 2
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Property PerryRylance\\PhpDoom\\Contexts\\Struct\:\:\$processor \(Remorhaz\\JSON\\Path\\Processor\\Processor\) does not accept Remorhaz\\JSON\\Path\\Processor\\ProcessorInterface\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Property PerryRylance\\PhpDoom\\Contexts\\Struct\:\:\$queryFactory \(Remorhaz\\JSON\\Path\\Query\\QueryFactory\) does not accept Remorhaz\\JSON\\Path\\Query\\QueryFactoryInterface\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: includes/Contexts/Struct.php
+
+		-
+			message: '#^Method PerryRylance\\PhpDoom\\Scanners\\Scanner\:\:cache\(\) has parameter \$paths with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: includes/Scanners/Scanner.php
+
+		-
+			message: '#^Method PerryRylance\\PhpDoom\\Scanners\\Scanner\:\:getCache\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: includes/Scanners/Scanner.php
+
+		-
+			message: '#^Method PerryRylance\\PhpDoom\\Scanners\\Scanner\:\:getCache\(\) should return array\|null but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: includes/Scanners/Scanner.php
+
+		-
+			message: '#^Method PerryRylance\\PhpDoom\\Scanners\\Scanner\:\:getCacheFilename\(\) should return string but returns string\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: includes/Scanners/Scanner.php
+
+		-
+			message: '#^Method PerryRylance\\PhpDoom\\Scanners\\Scanner\:\:paths\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: includes/Scanners/Scanner.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(Remorhaz\\JSON\\Data\\Value\\ValueInterface\)\: mixed\)\|null, Closure\(Remorhaz\\JSON\\Data\\Value\\DecodedJson\\NodeObjectValue\)\: string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/Scanners/Scanner.php
+
+		-
+			message: '#^Parameter \#1 \$json of function json_decode expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: includes/Scanners/Scanner.php
+
+		-
+			message: '#^Parameter \#3 \$subject of function preg_replace expects array\<float\|int\|string\>\|string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/Scanners/Scanner.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: includes/Translators/Enum.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: includes/Translators/Enum.php
+
+		-
+			message: '#^Cannot access property \$inner on mixed\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: includes/Translators/Enum.php
+
+		-
+			message: '#^Cannot access property \$kind on mixed\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: includes/Translators/Enum.php
+
+		-
+			message: '#^Cannot access property \$name on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: includes/Translators/Enum.php
+
+		-
+			message: '#^Cannot access property \$qualType on mixed\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: includes/Translators/Enum.php
+
+		-
+			message: '#^Cannot access property \$type on mixed\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: includes/Translators/Enum.php
+
+		-
+			message: '#^Cannot access property \$value on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: includes/Translators/Enum.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: includes/Translators/Enum.php
+
+		-
+			message: '#^Parameter \#1 \$object_or_class of function property_exists expects object\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/Translators/Enum.php
+
+		-
+			message: '#^Part \$constant\-\>type\-\>qualType \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 1
+			path: includes/Translators/Enum.php
+
+		-
+			message: '#^Part \$name \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 1
+			path: includes/Translators/Enum.php
+
+		-
+			message: '#^Possibly invalid array key type mixed\.$#'
+			identifier: offsetAccess.invalidOffset
+			count: 2
+			path: includes/Translators/Enum.php
+
+		-
+			message: '#^Property PerryRylance\\PhpDoom\\Translators\\Enum\:\:\$declared type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: includes/Translators/Enum.php
+
+		-
+			message: '#^Cannot access property \$file on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: includes/Translators/Struct.php
+
+		-
+			message: '#^Cannot access property \$includedFrom on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: includes/Translators/Struct.php
+
+		-
+			message: '#^Cannot access property \$isImplicit on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: includes/Translators/Struct.php
+
+		-
+			message: '#^Cannot access property \$loc on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: includes/Translators/Struct.php
+
+		-
+			message: '#^Cannot access property \$name on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: includes/Translators/Struct.php
+
+		-
+			message: '#^Cannot access property \$qualType on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: includes/Translators/Struct.php
+
+		-
+			message: '#^Cannot access property \$type on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: includes/Translators/Struct.php
+
+		-
+			message: '#^Method PerryRylance\\PhpDoom\\Translators\\Struct\:\:getOwnerTagDeclId\(\) should return string but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: includes/Translators/Struct.php
+
+		-
+			message: '#^Method PerryRylance\\PhpDoom\\Translators\\Struct\:\:getRecordDeclInner\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: includes/Translators/Struct.php
+
+		-
+			message: '#^Parameter \#1 \$name of method PhpParser\\BuilderFactory\:\:class\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/Translators/Struct.php
+
+		-
+			message: '#^Parameter \#1 \$name of method PhpParser\\BuilderFactory\:\:property\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/Translators/Struct.php
+
+		-
+			message: '#^Parameter \#1 \$object_or_class of function property_exists expects object\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/Translators/Struct.php
+
+		-
+			message: '#^Parameter \#1 \$type of method PhpParser\\Builder\\Property\:\:setType\(\) expects PhpParser\\Node\\ComplexType\|PhpParser\\Node\\Identifier\|PhpParser\\Node\\Name\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/Translators/Struct.php
+
+		-
+			message: '#^Parameter \#2 \$subject of function preg_match expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/Translators/Struct.php
+
+		-
+			message: '#^Method PerryRylance\\PhpDoom\\Translators\\Translator\:\:init\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/Translators/Translator.php
+
+		-
+			message: '#^Part \$kind \(Remorhaz\\JSON\\Path\\Processor\\Result\\SelectResultInterface\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 1
+			path: includes/Translators/Translator.php
+
+		-
+			message: '#^Property PerryRylance\\PhpDoom\\Translators\\Translator\:\:\$processor \(Remorhaz\\JSON\\Path\\Processor\\Processor\) does not accept Remorhaz\\JSON\\Path\\Processor\\ProcessorInterface\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: includes/Translators/Translator.php
+
+		-
+			message: '#^Property PerryRylance\\PhpDoom\\Translators\\Translator\:\:\$queryFactory \(Remorhaz\\JSON\\Path\\Query\\QueryFactory\) does not accept Remorhaz\\JSON\\Path\\Query\\QueryFactoryInterface\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: includes/Translators/Translator.php
+
+		-
+			message: '#^Parameter \#1 \$document of method PerryRylance\\PhpDoom\\Translators\\Translator\:\:translate\(\) expects Remorhaz\\JSON\\Data\\Value\\DecodedJson\\NodeObjectValue, Remorhaz\\JSON\\Data\\Value\\NodeValueInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/TranslationTestCase.php
+
+		-
+			message: '#^Parameter \#1 \$json of function json_decode expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/TranslationTestCase.php
+
+		-
+			message: '#^Parameter \#2 \$path of method PerryRylance\\PhpDoom\\Translators\\Translator\:\:translate\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/TranslationTestCase.php
+
+		-
+			message: '#^Method Tests\\Unit\\EnumTest\:\:assertBackedEnum\(\) has parameter \$items with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Unit/EnumTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\EnumTest\:\:assertPureEnum\(\) has parameter \$items with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Unit/EnumTest.php
+
+		-
+			message: '#^Parameter \#1 \$name of function constant expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Unit/EnumTest.php
+
+		-
+			message: '#^Parameter \#1 \$name of method Tests\\Unit\\EnumTest\:\:assertDefined\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Unit/EnumTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\StructTest\:\:assertMappedReflectionPropertiesEquals\(\) has parameter \$expected with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Unit/StructTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\StructTest\:\:assertPropertyNames\(\) has parameter \$expected with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Unit/StructTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\StructTest\:\:assertPropertyTypes\(\) has parameter \$expected with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Unit/StructTest.php
+
+		-
+			message: '#^Parameter \#1 \$objectOrClass of class ReflectionClass constructor expects class\-string\<T of object\>\|T of object, string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Unit/StructTest.php
+
+		-
+			message: '#^Parameter \#2 \$subject of function preg_match expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Unit/StructTest.php

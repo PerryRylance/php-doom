@@ -1,0 +1,8 @@
+# Analyses the PHP that the build generates (build/php), so run the build first.
+# Held to the same level as our own code, and with no baseline: generated code
+# must be clean, so a problem here is a bug in the translator.
+parameters:
+    level: max
+    paths:
+        - build/php
+    tmpDir: build/.phpstan-built

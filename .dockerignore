@@ -6,3 +6,4 @@ build/paths
 build/php/*.php
 .phpunit.result.cache
 docs
+build/.phpstan

@@ -103,6 +103,27 @@ C globals are declared at the top level of the generated PHP and accessed throug
 
 Why `$GLOBALS` with constants: measured on PHP 8.5 (5M calls, noisy, indicative only), `global $x` costs about 23 ns per variable per call, while `$GLOBALS['x']` and static properties do not rebind. A constant key from another file costs about 2-3 ns more per access than a literal, because it is a runtime constant lookup. At Doom's scale that is negligible (100k global accesses per frame would be about 0.3 ms of a 28 ms frame), and per-pixel loops work on locals.
 
+## Static analysis
+
+PHPStan (level `max`) runs over everything: the tests, our build code, and the PHP that the build generates. Everything is run through Docker.
+
+| Command | Runs | Needs |
+|---|---|---|
+| `composer test` | PHPUnit | |
+| `composer analyse` | PHPStan on `includes/`, `tests/`, `build.php`, `doom.php` (`phpstan.neon`) | |
+| `composer analyse:built` | PHPStan on the generated `build/php/` (`phpstan.built.neon`) | a previous `composer build` |
+| `composer check` | `test` + `analyse` | |
+| `composer check:all` | `check` + `build` + `analyse:built` | the AST files (the image build generates them) |
+
+For example: `docker run --rm php-doom composer check:all`. The image contains the source as it was when it was built, so rebuild it (or bind-mount the changed files) to analyse local edits.
+
+Rules:
+
+- These are separate commands rather than a PHPUnit test: static analysis is slow, caches its results, and the built PHP only exists after a build. A type error and a failing test are different kinds of failure.
+- **Our code** is held to `max`, with a baseline (`phpstan-baseline.neon`) that freezes the errors in the legacy JSONPath-based code. The baseline may only shrink: new code must be clean, and removing legacy code removes its entries. Regenerate it (rarely, and only to remove entries) by bind-mounting the file so the result lands in the repo, e.g. `docker run --rm -v "$PWD/phpstan-baseline.neon:/app/phpstan-baseline.neon" php-doom composer analyse -- --generate-baseline phpstan-baseline.neon`.
+- **Built PHP has no baseline.** Generated code must be clean, so an error there is a bug in the translator. PHPStan reports invalid types, unknown classes, wrong return types and undefined constants, and a syntax error stops the analysis, so that gets caught as well.
+- **Emit `const NAME = value;`, not `define()`.** PHPStan cannot see constants created by `define()`, so any generated code using them gets `Constant X not found` and `mixed` types.
+
 ## Toolchain
 
 - clang 18 (`CLANG_VERSION` in the Dockerfile). The JSON AST format changes between clang releases, so bump it deliberately.

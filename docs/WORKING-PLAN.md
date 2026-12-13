@@ -18,7 +18,7 @@ Constraints that follow from this:
 5. ~~Settle the target ABI. Proposal: i386 (`-m32`), 4-byte pointers, used for the AST dump, the memory layout and the reference build alike. If these disagree nothing lines up.~~
 6. ~~Settle which variables live in emulated memory. Proposal: anything address-taken, any array and any struct lives in memory; unaddressed scalars are plain PHP variables.~~ Decided and measured, see `docs/CONVENTIONS.md`.
 
-6b. Install PHPStan and have it run as either part of the test or on a separate command?
+6b. ~~Install PHPStan and have it run as either part of the test or on a separate command?~~ Done: separate commands, run through Docker, over the tests, our build code, and the built PHP. See "Static analysis" in `docs/CONVENTIONS.md`. The baseline (`phpstan-baseline.neon`) freezes the 113 errors in the legacy JSONPath-based code, which steps 7 to 10 delete; it should shrink to nothing as they land.
 
 ## Phase 2: Optimise the source we're working from
 7. Replace the JSONPath walk with a single streamed pass over the ASTs (`pcrov/jsonreader`), producing one compact declaration index of our own:
@@ -49,7 +49,7 @@ Constraints that follow from this:
 
 ## Phase 4: Back to the translation
 15. Emit all structs in the shape settled in steps 13 and 14, using the clang layouts.
-16. Emit enums and typedefs from the declaration index.
+16. Emit enums and typedefs from the declaration index. Emit `const NAME = value;` declarations rather than `define()` calls: PHPStan cannot see `define()`d constants (code that uses them gets `Constant X not found` and `mixed` types), and `const` is also what opcache can inline.
 17. Emit globals from the declaration index, following the rules in `docs/CONVENTIONS.md`:
     - a generated class of key constants (`G::DC_X = 'dc_x'`) and top-level `$GLOBALS` declarations with their initial values; statics get a file prefix to avoid collisions (e.g. `plr` exists in both `am_map.c` and `hu_stuff.c`)
     - tier 1 (unaddressed scalars) as plain `$GLOBALS` entries

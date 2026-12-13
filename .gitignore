@@ -6,3 +6,4 @@ build/php/*.php
 !build/php/.gitkeep
 *.paths.json
 .phpunit.result.cache
+build/.phpstan/
