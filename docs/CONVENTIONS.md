@@ -288,6 +288,17 @@ Each global's starting value is not worked out from the C initialiser. `composer
 - **Startup of the emulated memory** (9.2 MB: 0.9 MB data, 256 KB stack, 8 MB heap of which the zone is 6): creating `Memory` is 8 ms and loading the image 2 ms, in about 68 MB of PHP memory (a PHP array is 16 bytes a word, so the memory is the bulk of it). Loading `Globals.php` is a few milliseconds more.
 - **Still to measure once functions are translated**: frames per second, and the cost of the checked-versus-unchecked accessors. The numbers above are for the data side only.
 
+## The reference build (`reference/`, `composer reference`)
+
+Doom's original source compiled for i386 (the same clang, flags and ABI as the translation, plus `-O0 -fwrapv -fno-strict-aliasing`, because Doom relies on signed overflow wrapping), run **headless and deterministically**. It is the ground truth that the port is compared against. See `reference/README.md` for the file formats.
+
+- **Only the platform layer is replaced** (`reference/i_video.c`, `i_sound.c`): no window, no sound, but `screens[0]`, the palette, lump lookups and sound handles behave as the original. `i_system.c`, `i_net.c` and the whole game are Doom's own, unchanged. The tracing is added by the linker (`--wrap=G_Ticker`, `--wrap=I_GetTime`), so no game code is edited.
+- **The clock** returns one more every time it is asked, so the call sequence decides it and nothing else does. Game state depends only on the tic number (demo input is read per tic), so this changes only how tics fall between frames, and makes that repeatable too. The port's platform layer uses the same rule.
+- **The trace** is one `T` line per tic (a 64-bit FNV-1a of the random-number indexes, every mobj on the thinker list, player 0, and every sector's floor, ceiling and light), one `F` line per finished frame (the indexed pixels and the gamma-corrected palette), and an `E` line at exit.
+- **The WAD** is mounted, never built into the image (`.dockerignore` excludes it, as `.gitignore` does): `docker run -v "$PWD/DOOM.WAD:/app/DOOM.WAD:ro" ...`. It is linked as `doomu.wad` so the game takes it as the Ultimate Doom it is. Checked against the published hashes of Ultimate Doom v1.9 (MD5 `c4fe9fd9...3`, SHA-1 `9b07b02a...3833`).
+- **The demos are the four in the WAD** (`demo1`..`demo4`: E1M5, E2M2, E3M5, E4M2, skill 3). Their version byte is 109, the 1.9 format, and the source says 110, so `prep-doom.patch` changes `VERSION` to 109 (the only change to engine behaviour is that the shipped demos are accepted). The reference plays each to its end: 1,710, 2,347, 3,863 and 818 tics, which is exactly what each lump holds (4 bytes a tic).
+- **`composer reference:verify`** plays each demo twice and fails unless the traces are byte-identical, then compares with `reference/expected.txt` (hashes only, no WAD content), which `--update` rewrites. That is the regression guard: a change to the reference build that changes game behaviour shows up here.
+
 ## Static analysis
 
 PHPStan (level `max`) runs over everything: the tests, our build code, and the PHP that the build generates. Everything is run through Docker.
@@ -300,6 +311,8 @@ PHPStan (level `max`) runs over everything: the tests, our build code, and the P
 | `composer check` | `test` + `analyse` | |
 | `composer objects` | compiles the 62 files to i386 objects and cross-checks every data symbol against the index | `composer index` |
 | `composer data` | places tier 3 globals in the memory image and decodes the initial values of tier 1 and 2 into `build/php/Image.php` and `Globals.php` | `composer layout`, `objects` |
+| `composer reference` | builds the headless reference game to `build/reference/doom-ref` | the submodule, patched |
+| `composer reference:verify` | plays all four demos twice, checks they are identical and match `reference/expected.txt` | the WAD, mounted |
 | `composer enums` | evaluates every enumerator with clang into `build/index/enums.json` | `composer reduce` |
 | `composer build` | `reduce`, `index`, `layout`, `enums`, `objects`, `data` and `emit` in turn (the translation stages will be added here) | the AST files (the image build generates them) |
 

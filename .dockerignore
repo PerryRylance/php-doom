@@ -9,3 +9,5 @@ build/.phpstan
 build/index
 build/probes
 build/objects/
+DOOM.WAD
+build/reference/

@@ -24,6 +24,8 @@
         "data": "php data.php",
         "enums": "php enums.php",
         "emit": "php emit.php",
+        "reference": "bash scripts/build-reference.sh",
+        "reference:verify": "bash scripts/verify-reference.sh",
         "build": [
             "@reduce",
             "@index",

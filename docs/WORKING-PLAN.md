@@ -64,7 +64,7 @@ Constraints that follow from this:
 18. ~~Observe where we are on memory and time now that the rewrite is complete, and fix regressions.~~ Done for the data side (functions don't exist yet, so there is no frame time to observe): `composer build` is about 26 s and peaks at 151 MB in `reduce` only; startup of the 9.2 MB memory is about 10 ms. The regression found and fixed was probes decoding whole ASTs (`layout`, `enums` and `data` peaked at 106, 112 and 166 MB, now 46, 35 and 38). See `docs/CONVENTIONS.md` ("Build and startup budget"). Frame time is for step 23 onwards.
 
 ## Phase 5: Verification before building
-19. Build the reference: the original source compiled natively with the same ABI (`-m32`), headless, deterministic.
+19. ~~Build the reference: the original source compiled natively with the same ABI (`-m32`), headless, deterministic.~~ Done: `reference/`, `scripts/build-reference.sh`, `run-reference.sh`, `verify-reference.sh`. All four built-in demos play to their end, twice-identical, with per-tic state hashes and per-frame framebuffer hashes. `prep-doom.patch` now also sets `VERSION` to 109 so the shipped demos are accepted. See `docs/CONVENTIONS.md`.
 20. Differential harness: play a demo (`.lmp`) through both the reference and the port, dump a hash of game state and framebuffer per tic, and diff. This is what catches int32/uint32 wraparound bugs, so it exists before the first translated function does.
 
 ## Phase 6: Vertical slice, then widen

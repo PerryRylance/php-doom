@@ -24,6 +24,15 @@ diff --git a/linuxdoom-1.10/doomdef.h b/linuxdoom-1.10/doomdef.h
 index 1850477..4eefd92 100644
 --- a/linuxdoom-1.10/doomdef.h
 +++ b/linuxdoom-1.10/doomdef.h
+@@ -30,7 +30,7 @@
+ // Global parameters/defines.
+ //
+ // DOOM version
+-enum { VERSION =  110 };
++enum { VERSION =  109 };
+ 
+ 
+ // Game mode handling - identify IWAD version
 @@ -81,7 +81,7 @@ typedef enum
  //  and unfinished. Default is synchronous.
  // Experimental asynchronous timer based is

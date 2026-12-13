@@ -1,0 +1,39 @@
+# The reference build
+
+Doom's original source, compiled natively for i386 with the same compiler and ABI as the translation, made **headless
+and deterministic**. It is the ground truth that the PHP port is checked against (`docs/WORKING-PLAN.md`, steps 19 and 20).
+
+Nothing in `external/doom` is changed beyond `patches/prep-doom.patch`. The platform layer is replaced, and the
+tracing is added by the linker (`--wrap`), not by editing game code:
+
+| file | what |
+|---|---|
+| `i_video.c` | no window. `screens[0]` is a buffer, and every `I_FinishUpdate` hashes the frame and palette |
+| `i_sound.c` | no sound. Lump lookups and handles behave as the original so that the zone (and so memory) is used the same way |
+| `harness.c` | `--wrap`s `G_Ticker` and `I_GetTime`: a deterministic clock, and a state hash after every tic |
+
+## The clock
+
+`I_GetTime` returns a counter that goes up by one **every time it is asked**. Game state depends only on the tic number
+(demo input is read by tic), so the clock decides only how tics fall between frames, and a counter that is a function of
+the call sequence makes that deterministic too. Anything that has to match this (the PHP platform layer) uses the same rule.
+
+## The trace
+
+Set `PHPDOOM_TRACE=<file>`. One line per event, values in hex, FNV-1a 64 over 32-bit little-endian words (bytes for the
+frame):
+
+    T <gametic> <state hash>      after every G_Ticker
+    F <gametic> <frame hash>      every I_FinishUpdate: the 320x200 indexed frame, then the gamma-corrected palette
+    E <gametic>                   at exit
+
+The state hash covers, in order: `prndindex` and `rndindex`; every mobj on the thinker list in list order (type, x, y, z,
+angle, momx, momy, momz, health, flags, tics, state index); player 0 (state, health, armor, weapons, ammo, powers, keys,
+viewz, viewheight, bob, counters); and every sector's floor, ceiling and light.
+
+## Running
+
+    docker run --rm -v "$PWD/DOOM.WAD:/app/DOOM.WAD:ro" php-doom bash scripts/run-reference.sh demo1
+
+`scripts/run-reference.sh` builds the reference if it isn't, links the WAD as `doomu.wad` (so the game takes it as the
+Ultimate Doom it is), and plays the demo.
