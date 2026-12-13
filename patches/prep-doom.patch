@@ -1,3 +1,25 @@
+diff --git a/linuxdoom-1.10/d_think.h b/linuxdoom-1.10/d_think.h
+index 6a58165..b7cb8f1 100644
+--- a/linuxdoom-1.10/d_think.h
++++ b/linuxdoom-1.10/d_think.h
+@@ -48,7 +48,7 @@ typedef union
+   actionf_v	acv;
+   actionf_p2	acp2;
+ 
+-} actionf_t;
++} think_t;
+ 
+ 
+ 
+@@ -57,7 +57,7 @@ typedef union
+ // Historically, "think_t" is yet another
+ //  function pointer to a routine to handle
+ //  an actor.
+-typedef actionf_t  think_t;
++// typedef actionf_t  think_t;
+ 
+ 
+ // Doubly linked list of actors.
 diff --git a/linuxdoom-1.10/doomdef.h b/linuxdoom-1.10/doomdef.h
 index 1850477..4eefd92 100644
 --- a/linuxdoom-1.10/doomdef.h
@@ -24,6 +46,19 @@ index 9b311b3..c3f4555 100644
  #include <signal.h>
  
  #include "doomstat.h"
+diff --git a/linuxdoom-1.10/info.h b/linuxdoom-1.10/info.h
+index 786a717..b212313 100644
+--- a/linuxdoom-1.10/info.h
++++ b/linuxdoom-1.10/info.h
+@@ -1150,7 +1150,7 @@ typedef struct
+   long			frame;
+   long			tics;
+   // void		(*action) ();
+-  actionf_t			action;
++  think_t			action;
+   statenum_t			nextstate;
+   long			misc1, misc2;
+ } state_t;
 diff --git a/linuxdoom-1.10/m_misc.c b/linuxdoom-1.10/m_misc.c
 index 0df4fe5..76f94ff 100644
 --- a/linuxdoom-1.10/m_misc.c

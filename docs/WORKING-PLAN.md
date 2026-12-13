@@ -3,23 +3,57 @@
 ## Goals
 The aim of this project is not just to provide a built version of DOOM running on PHP, it's to provide a working "translation" so that anyone can download the repo - no distributed release - install the linuxdoom submodule, and then run the transformation (and game) on their own machine.
 
-## Steps
+Constraints that follow from this:
+- The translation must be reproducible: pinned clang version, pinned submodule, one documented target ABI.
+- The translation must be reasonably quick and lean. Budget: full build under 256 MB of PHP memory, and no step that makes the DX "like walking through treacle".
+- The user supplies their own WAD. We never distribute one.
 
-### Optimize the source we're working from
-1. Fix the massive inefficiencies with our AST so that the DX isn't like walking through treacle
+## Phase 0: Housekeeping
+1. Commit or stash the current WIP so we start from a clean tree.
+2. Untrack `.phpunit.result.cache` and add it to `.gitignore`.
+3. Fix the enum translation (explicit initialisers must update the running value: `enum { A = 5, B }` gives B = 6). Write the failing test first.
+4. Fix the Dockerfile (`apt install -y`, the broken `base=$(...)` loop, submodule handling) and pin the clang version, because the JSON AST format changes between releases. `scripts/generate-asts.sh` is the working copy to crib from.
 
-### Foundations for memory and structs
-2. Settle on a memory model and write unit tests for our allocator / de-allocator (we could also benchmark here)
-3. Settle on an implementation of Serializable that will allow us to "cast" structs in PHP over our chosen memory model - this should do everything we need for C structs and DOOM
+## Phase 1: Decisions that everything else depends on
+5. Settle the target ABI. Proposal: i386 (`-m32`), 4-byte pointers, used for the AST dump, the memory layout and the reference build alike. If these disagree nothing lines up.
+6. Settle how we get struct layout. The JSON AST has no sizes or offsets, so take them from clang (`-Xclang -fdump-record-layouts`) rather than computing alignment ourselves.
+7. Settle which variables live in emulated memory. Proposal: anything address-taken, any array and any struct lives in memory; unaddressed scalars are plain PHP variables.
 
-### Back to the translation
-4. Fix the shape of the struct translation and correctly emit all structs
-5. Fix the deprecation warnings
-6. Fix the duplicate typedefs and structs
-7. Fix the enum translations
-8. Swap out assertKind for something better
-9. Observe how much memory this is using now that we've optimized and fixed a bunch of stuff
-10. Fix the path cache being broken when the AST is regeneratedd
-11. Fix the docker file and build script
+## Phase 2: Optimise the source we're working from
+8. Replace the JSONPath walk with a single streamed pass over the ASTs (`pcrov/jsonreader`), producing one compact declaration index of our own:
+   - dedupe by clang node `id`, which fixes the duplicate typedefs/structs
+   - track `loc.file` statefully, because clang omits it when unchanged, which fixes the deprecation warnings
+   - skip system headers early
+   - the multi-hundred-MB ASTs are never loaded whole again
+9. Memory budget is a gate on step 8, not an observation afterwards: the build must stay inside the budget above.
+10. With JSONPath gone, delete the path cache, `assertKind` and the `QueriesJsonDocument` trait rather than fixing them. Replace with proper assertions that report the failing node in the error. Whatever remains cached must be keyed on the AST contents or mtime so regeneration invalidates it.
 
-Once we're past that we can start building.
+## Phase 3: Memory model and struct codec
+11. Benchmark the candidate memory representations on the real hot operations (byte write, 32-bit read/write, a column-drawer-shaped loop, struct read/write), under JIT and non-JIT:
+    - a PHP string with `ord` / `unpack` / `pack`
+    - a packed array of 32-bit ints
+    - `SplFixedArray`
+    - an FFI buffer
+12. Settle the memory model from the results and write unit tests for it. Scope: a flat buffer, a globals and string-literal segment, and a trivial bump allocator for the few direct `malloc` calls. Doom's own `z_zone.c` is transpiled and runs on top of this, so we do not write a second zone allocator.
+13. Build the struct codec: a generated, layout-driven way to "cast" a struct over the memory using `pack` / `unpack` (format strings generated from the clang layouts), covering everything DOOM does: nested structs, arrays, pointers as ints, unions, `sizeof`, `offsetof`, and the casts and overlays used for WAD data and the zone. Whether this is `Serializable`, `__serialize`/`__unserialize` or plain methods is an implementation detail to settle here.
+14. Benchmark the codec in hot-path shapes (per-tic thinker updates, BSP and segment traversal). If hydrating an object per access is too slow, also emit offset constants and inline accessors for hot code, and keep the codec for bulk, cold and test use. Decide by measurement.
+
+## Phase 4: Back to the translation
+15. Emit all structs in the shape settled in steps 13 and 14, using the clang layouts.
+16. Emit enums and typedefs from the declaration index.
+17. Observe where we are on the memory and time budget now that the rewrite is complete, and fix regressions.
+
+## Phase 5: Verification before building
+18. Build the reference: the original source compiled natively with the same ABI (`-m32`), headless, deterministic.
+19. Differential harness: play a demo (`.lmp`) through both the reference and the port, dump a hash of game state and framebuffer per tic, and diff. This is what catches int32/uint32 wraparound bugs, so it exists before the first translated function does.
+
+## Phase 6: Vertical slice, then widen
+Once we're past the above we can start building, vertically rather than layer by layer, running something at each step:
+20. `m_fixed`, `tables`, `m_random`, with typed-expression emission that inserts int32/uint32 wrapping from clang's types and implicit casts.
+21. `w_wad` and `z_zone`, reading a real WAD.
+22. The renderer (`r_*`), pointing at the harness.
+23. Game logic (`p_*`, `g_*`, `d_*`, and so on).
+24. Hand-written platform layer: `i_video` (FFI to libX11, XPutImage first, XShm only if needed), `i_system`, `i_sound` (stub), `i_net` (stub). Single player only.
+
+## Out of scope
+Sound, networking, multiplayer.
