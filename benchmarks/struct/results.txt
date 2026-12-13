@@ -1,0 +1,11 @@
+--- opcache
+arrays   think     204.7 ns per mobj per tic    walk     192.7 ns per seg
+inline   think     308.4 ns per mobj per tic    walk     131.0 ns per seg
+codec    think   35281.3 ns per mobj per tic    walk    6008.1 ns per seg
+--- JIT (tracing)
+arrays   think      53.8 ns per mobj per tic    walk      50.1 ns per seg
+inline   think      29.4 ns per mobj per tic    walk       8.2 ns per seg
+codec    think   17905.4 ns per mobj per tic    walk    4210.3 ns per seg
+
+All variants agree.
+PHP 8.5.13 (cli) (built: Nov 19 2026 20:04:17) (NTS)

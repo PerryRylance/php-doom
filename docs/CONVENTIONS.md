@@ -219,6 +219,17 @@ How: `ProbeGenerator` writes C files of `enum { phpdoom_3_size = sizeof(foo_t) }
 - **Encoding takes any subset of the fields** and leaves the rest of the bytes (or memory) alone, so a struct can be filled in a piece at a time. Padding is zero in a fresh buffer. Values that fit either the signed or unsigned range of a field are accepted, as in C; anything outside, a wrong shape, an unknown field or an out-of-range index is an `InvalidArgumentException` naming where.
 - Needs a little-endian host (`unpack`'s `s`, `l` and `q` are in machine order); the constructor checks.
 
+**Measured (step 14, `benchmarks/struct/`, PHP 8.5, 1,000 `mobj_t` and 2,000 `seg_t`, same checksums from every variant):**
+
+| ns | think (per mobj per tic) | walk (per seg, two vertexes) |
+|---|---|---|
+| plain PHP arrays (tier 2 ceiling), JIT | 56 | 50 |
+| inline offsets into `$M` (`Access`), JIT | 26 | 9.5 |
+| struct codec, JIT | 16,400 | 3,800 |
+| plain arrays / inline / codec, no JIT | 136 / 185 / 29,100 | 123 / 105 / 6,400 |
+
+The codec is two to three orders of magnitude slower than inline access, because it builds a whole nested array per read and a closure-driven walk per write. It is not a candidate for anything per-tic. **Decision: translated code never goes through the codec.** The emitter turns `mo->momx` into a constant offset from `Layouts::offsetof` and inlines `Access::read32s('$p + 72')`, which under the JIT beats even plain PHP arrays. The codec stays for bulk, cold and test use (WAD lump structs read once, the initial memory image, debugging, assertions).
+
 Checked against sizes known independently of clang (`docs/prototypes/layout-validation.php`): all the WAD lump structs (`mapvertex_t` 4, `maplinedef_t` 14, `mapsector_t` 26, `mapthing_t` 10, ...), `state_t` 28, `lumpinfo_t` 20, `ticcmd_t` 8.
 
 ## Static analysis
