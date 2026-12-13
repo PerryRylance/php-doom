@@ -25,6 +25,8 @@ frame):
 
     T <gametic> <state hash>      after every G_Ticker
     F <gametic> <frame hash>      every I_FinishUpdate: the 320x200 indexed frame, then the gamma-corrected palette
+    R <gametic> <value> <caller>  every P_Random call, and the function that made it (r: M_Random)
+    D <gametic> <kind> <i> <name> <value>   the whole state, field by field, for the tic in PHPDOOM_DETAIL_TIC (hex)
     E <gametic>                   at exit
 
 The state hash covers, in order: `prndindex` and `rndindex`; every mobj on the thinker list in list order (type, x, y, z,
@@ -37,3 +39,10 @@ viewz, viewheight, bob, counters); and every sector's floor, ceiling and light.
 
 `scripts/run-reference.sh` builds the reference if it isn't, links the WAD as `doomu.wad` (so the game takes it as the
 Ultimate Doom it is), and plays the demo.
+
+## Comparing
+
+    php compare-traces.php <expected> <actual>      (composer compare -- ...)
+
+Reports the first difference of each kind, earliest tic first. The `R` sequence is the most telling: the first wrong random
+call names the function that went wrong. For *which field*, run both with `PHPDOOM_DETAIL_TIC=<tic>` and compare again.

@@ -13,4 +13,5 @@ parameters:
         - objects.php
         - data.php
         - emit.php
+        - compare-traces.php
     tmpDir: build/.phpstan

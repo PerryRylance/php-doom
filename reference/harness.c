@@ -1,9 +1,13 @@
 // The tracing and the clock (see reference/README.md). Linked with --wrap=G_Ticker and --wrap=I_GetTime, so the
 // game's own code is not edited.
 
+#define _GNU_SOURCE
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <string.h>
+#include <dlfcn.h>
 
 #include "doomstat.h"
 #include "d_player.h"
@@ -76,64 +80,70 @@ static uint64_t hash_int(uint64_t h, int32_t v)
     return hash_byte(h, (u >> 24) & 0xFF);
 }
 
-static uint64_t hash_player(uint64_t h, const player_t *p)
+// The state is walked once, by name, and both the hash and the detail dump are made from that walk, so what is hashed and
+// what can be inspected can't drift apart
+typedef void (*visit_fn)(void *ctx, const char *kind, int index, const char *name, int32_t value);
+
+static void walk_player(visit_fn v, void *ctx, const player_t *p)
 {
     int i;
+    char name[24];
 
-    h = hash_int(h, p->playerstate);
-    h = hash_int(h, p->health);
-    h = hash_int(h, p->armorpoints);
-    h = hash_int(h, p->armortype);
-    h = hash_int(h, p->readyweapon);
-    h = hash_int(h, p->pendingweapon);
-    h = hash_int(h, p->viewz);
-    h = hash_int(h, p->viewheight);
-    h = hash_int(h, p->deltaviewheight);
-    h = hash_int(h, p->bob);
-    h = hash_int(h, p->killcount);
-    h = hash_int(h, p->itemcount);
-    h = hash_int(h, p->secretcount);
-    h = hash_int(h, p->damagecount);
-    h = hash_int(h, p->bonuscount);
-    h = hash_int(h, p->refire);
-    h = hash_int(h, p->extralight);
-    h = hash_int(h, p->fixedcolormap);
+#define PF(field) v(ctx, "player", 0, #field, (int32_t) p->field)
+    PF(playerstate); PF(health); PF(armorpoints); PF(armortype); PF(readyweapon); PF(pendingweapon);
+    PF(viewz); PF(viewheight); PF(deltaviewheight); PF(bob);
+    PF(killcount); PF(itemcount); PF(secretcount); PF(damagecount); PF(bonuscount);
+    PF(refire); PF(extralight); PF(fixedcolormap);
+#undef PF
 
     for (i = 0; i < NUMPOWERS; i++)
-        h = hash_int(h, p->powers[i]);
+    {
+        sprintf(name, "powers[%d]", i);
+        v(ctx, "player", 0, name, p->powers[i]);
+    }
 
     for (i = 0; i < NUMCARDS; i++)
-        h = hash_int(h, p->cards[i]);
+    {
+        sprintf(name, "cards[%d]", i);
+        v(ctx, "player", 0, name, p->cards[i]);
+    }
 
     for (i = 0; i < NUMWEAPONS; i++)
-        h = hash_int(h, p->weaponowned[i]);
+    {
+        sprintf(name, "weaponowned[%d]", i);
+        v(ctx, "player", 0, name, p->weaponowned[i]);
+    }
 
     for (i = 0; i < NUMAMMO; i++)
     {
-        h = hash_int(h, p->ammo[i]);
-        h = hash_int(h, p->maxammo[i]);
+        sprintf(name, "ammo[%d]", i);
+        v(ctx, "player", 0, name, p->ammo[i]);
+        sprintf(name, "maxammo[%d]", i);
+        v(ctx, "player", 0, name, p->maxammo[i]);
     }
 
     for (i = 0; i < NUMPSPRITES; i++)
     {
-        h = hash_int(h, p->psprites[i].state == NULL ? -1 : (int) (p->psprites[i].state - states));
-        h = hash_int(h, p->psprites[i].tics);
-        h = hash_int(h, p->psprites[i].sx);
-        h = hash_int(h, p->psprites[i].sy);
+        sprintf(name, "psprite[%d].state", i);
+        v(ctx, "player", 0, name, p->psprites[i].state == NULL ? -1 : (int32_t) (p->psprites[i].state - states));
+        sprintf(name, "psprite[%d].tics", i);
+        v(ctx, "player", 0, name, p->psprites[i].tics);
+        sprintf(name, "psprite[%d].sx", i);
+        v(ctx, "player", 0, name, p->psprites[i].sx);
+        sprintf(name, "psprite[%d].sy", i);
+        v(ctx, "player", 0, name, p->psprites[i].sy);
     }
-
-    return h;
 }
 
-static uint64_t state_hash(void)
+static void walk_state(visit_fn v, void *ctx)
 {
-    uint64_t h = FNV_OFFSET;
     thinker_t *th;
-    int i;
+    int i, n = 0;
 
-    h = hash_int(h, prndindex);
-    h = hash_int(h, rndindex);
+    v(ctx, "random", 0, "prndindex", prndindex);
+    v(ctx, "random", 0, "rndindex", rndindex);
 
+    // NB: Mobjs are numbered by their place in the thinker list, which is the order they act in
     for (th = thinkercap.next; th != &thinkercap; th = th->next)
     {
         mobj_t *mo;
@@ -143,30 +153,76 @@ static uint64_t state_hash(void)
 
         mo = (mobj_t *) th;
 
-        h = hash_int(h, mo->type);
-        h = hash_int(h, mo->x);
-        h = hash_int(h, mo->y);
-        h = hash_int(h, mo->z);
-        h = hash_int(h, (int32_t) mo->angle);
-        h = hash_int(h, mo->momx);
-        h = hash_int(h, mo->momy);
-        h = hash_int(h, mo->momz);
-        h = hash_int(h, mo->health);
-        h = hash_int(h, mo->flags);
-        h = hash_int(h, mo->tics);
-        h = hash_int(h, mo->state == NULL ? -1 : (int) (mo->state - states));
+        v(ctx, "mobj", n, "type", mo->type);
+        v(ctx, "mobj", n, "x", mo->x);
+        v(ctx, "mobj", n, "y", mo->y);
+        v(ctx, "mobj", n, "z", mo->z);
+        v(ctx, "mobj", n, "angle", (int32_t) mo->angle);
+        v(ctx, "mobj", n, "momx", mo->momx);
+        v(ctx, "mobj", n, "momy", mo->momy);
+        v(ctx, "mobj", n, "momz", mo->momz);
+        v(ctx, "mobj", n, "health", mo->health);
+        v(ctx, "mobj", n, "flags", mo->flags);
+        v(ctx, "mobj", n, "tics", mo->tics);
+        v(ctx, "mobj", n, "state", mo->state == NULL ? -1 : (int32_t) (mo->state - states));
+
+        n++;
     }
 
-    h = hash_player(h, &players[0]);
+    walk_player(v, ctx, &players[0]);
 
     for (i = 0; i < numsectors; i++)
     {
-        h = hash_int(h, sectors[i].floorheight);
-        h = hash_int(h, sectors[i].ceilingheight);
-        h = hash_int(h, sectors[i].lightlevel);
+        v(ctx, "sector", i, "floorheight", sectors[i].floorheight);
+        v(ctx, "sector", i, "ceilingheight", sectors[i].ceilingheight);
+        v(ctx, "sector", i, "lightlevel", sectors[i].lightlevel);
     }
+}
+
+static void hash_visit(void *ctx, const char *kind, int index, const char *name, int32_t value)
+{
+    (void) kind; (void) index; (void) name;
+
+    *(uint64_t *) ctx = hash_int(*(uint64_t *) ctx, value);
+}
+
+static void print_visit(void *ctx, const char *kind, int index, const char *name, int32_t value)
+{
+    fprintf((FILE *) ctx, "D %x %s %d %s %d\n", gametic, kind, index, name, value);
+}
+
+static uint64_t state_hash(void)
+{
+    uint64_t h = FNV_OFFSET;
+
+    walk_state(hash_visit, &h);
 
     return h;
+}
+
+static int detail_tic(void)
+{
+    static int tic = -2;
+
+    if (tic == -2)
+    {
+        const char *text = getenv("PHPDOOM_DETAIL_TIC");
+
+        tic = (text != NULL && text[0] != '\0') ? (int) strtol(text, NULL, 16) : -1;
+    }
+
+    return tic;
+}
+
+// Where a call came from, by name, for the random log. A static function has no entry in the dynamic symbol table
+static const char *caller_name(void *address)
+{
+    Dl_info info;
+
+    if (dladdr(address, &info) && info.dli_sname != NULL)
+        return info.dli_sname;
+
+    return "?";
 }
 
 void __wrap_G_Ticker(void)
@@ -176,7 +232,41 @@ void __wrap_G_Ticker(void)
     __real_G_Ticker();
 
     if (phpdoom_trace != NULL)
+    {
         fprintf(phpdoom_trace, "T %x %016llx\n", gametic, (unsigned long long) state_hash());
+
+        if (gametic == detail_tic())
+            walk_state(print_visit, phpdoom_trace);
+    }
+}
+
+int __real_P_Random(void);
+int __real_M_Random(void);
+
+// Every call to the game's random number generators is logged with the function that made it. The sequence of calls is
+// what drives the game, so the first one that differs usually names the function that went wrong
+int __wrap_P_Random(void)
+{
+    int value = __real_P_Random();
+
+    open_trace();
+
+    if (phpdoom_trace != NULL)
+        fprintf(phpdoom_trace, "R %x %x %s\n", gametic, value, caller_name(__builtin_return_address(0)));
+
+    return value;
+}
+
+int __wrap_M_Random(void)
+{
+    int value = __real_M_Random();
+
+    open_trace();
+
+    if (phpdoom_trace != NULL)
+        fprintf(phpdoom_trace, "r %x %x %s\n", gametic, value, caller_name(__builtin_return_address(0)));
+
+    return value;
 }
 
 void harness_frame(const unsigned char *pixels, int count, const unsigned char *palette, int palette_count)

@@ -21,7 +21,7 @@ mapfile -t FLAGS < <("$ROOT/scripts/clang-flags.sh")
 
 # NB: -fwrapv because Doom's fixed-point arithmetic relies on signed overflow wrapping, and -O0 -fno-strict-aliasing
 # because it also relies on its casts doing what they look like. The translation is held to the same meaning
-CFLAGS=("${FLAGS[@]}" -w -O0 -g -fwrapv -fno-strict-aliasing -fno-common -I"$SRC" -Ireference)
+CFLAGS=("${FLAGS[@]}" -w -O0 -g -fwrapv -fno-strict-aliasing -fno-common -fno-pie -I"$SRC" -Ireference)
 
 objects=()
 
@@ -43,7 +43,7 @@ for file in reference/i_video.c reference/i_sound.c reference/harness.c; do
 done
 
 "$CLANG" --target=i386-linux-gnu -m32 -fuse-ld=bfd \
-    -Wl,--wrap=G_Ticker -Wl,--wrap=I_GetTime \
-    "${objects[@]}" -lm -o "$OUT/doom-ref"
+    -no-pie -rdynamic -Wl,--wrap=G_Ticker -Wl,--wrap=I_GetTime -Wl,--wrap=P_Random -Wl,--wrap=M_Random \
+    "${objects[@]}" -lm -ldl -o "$OUT/doom-ref"
 
 echo "Built $OUT/doom-ref"

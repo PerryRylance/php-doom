@@ -25,6 +25,7 @@
         "enums": "php enums.php",
         "emit": "php emit.php",
         "reference": "bash scripts/build-reference.sh",
+        "compare": "php compare-traces.php",
         "reference:verify": "bash scripts/verify-reference.sh",
         "build": [
             "@reduce",

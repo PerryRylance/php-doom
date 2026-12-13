@@ -65,7 +65,7 @@ Constraints that follow from this:
 
 ## Phase 5: Verification before building
 19. ~~Build the reference: the original source compiled natively with the same ABI (`-m32`), headless, deterministic.~~ Done: `reference/`, `scripts/build-reference.sh`, `run-reference.sh`, `verify-reference.sh`. All four built-in demos play to their end, twice-identical, with per-tic state hashes and per-frame framebuffer hashes. `prep-doom.patch` now also sets `VERSION` to 109 so the shipped demos are accepted. See `docs/CONVENTIONS.md`.
-20. Differential harness: play a demo (`.lmp`) through both the reference and the port, dump a hash of game state and framebuffer per tic, and diff. This is what catches int32/uint32 wraparound bugs, so it exists before the first translated function does.
+20. ~~Differential harness: play a demo (`.lmp`) through both the reference and the port, dump a hash of game state and framebuffer per tic, and diff. This is what catches int32/uint32 wraparound bugs, so it exists before the first translated function does.~~ Done as the comparer half: `includes/Trace/`, `compare-traces.php`, and a finer reference trace (every `P_Random` call with its caller, and an on-demand field-by-field state dump). The port's side of the trace is written once it can run (steps 21+). Translator-semantics tests (C snippets compiled natively vs translated) are to be added at the start of step 21.
 
 ## Phase 6: Vertical slice, then widen
 Once we're past the above we can start building, vertically rather than layer by layer, running something at each step:
