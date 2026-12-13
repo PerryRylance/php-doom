@@ -149,6 +149,51 @@ Measured on linuxdoom (these supersede the approximate prototype counts above):
 
 The 63 extra tier 2 global arrays over the prototype are the per-file `static const char rcsid[]`, which the prototype merged by name.
 
+## Memory representation (tier 3)
+
+Measured in step 11 (`benchmarks/memory/`, raw output in `benchmarks/memory/results.txt`): eight ways of holding the emulated memory, each running the operations Doom does hot (byte and 32-bit reads and writes, 16-bit reads, unaligned reads, a column-drawer loop, a thinker-style struct update, bulk copy and fill, and an accessor wrapped in a function), under no opcache, opcache and the JIT. The generated code for each is inlined expressions in a loop, as the translator would emit. All of them agree on every result and the final memory.
+
+**Recommendation: one packed PHP array of signed 32-bit words**, reached through a function-local reference. Under the JIT (ns per operation):
+
+| | bytes in an array | **words in an array** | FFI buffer | string |
+|---|---|---|---|---|
+| 8-bit read / write | 2.6 / 8.2 | **2.6 / 12** | 7.6 / 21 | 7.7 / 18 |
+| 16-bit read | 3.5 | **2.9** | 23 | 15 |
+| 32-bit read / write | 7.1 / 31 | **2.4 / 8.1** | 8.2 / 21 | 31 / 60 |
+| unaligned 32-bit read | 6.2 | **5.7** | 31 | 25 |
+| column drawer, per pixel | **10.5** | 15.2 | 32 | 27 |
+| 9-access struct update (per access) | 88 | **3.1** | 12 | 36 |
+| bulk copy, per byte | 1,190 (`array_splice`) | 2.2 (a word loop) | **0.05** | 18 |
+| resident memory for 8 MB | 129 MB | **33 MB** | 9 MB | 9 MB |
+
+Why:
+
+- **The JIT changes everything.** Without it, the arrays and the FFI buffer are within 2x of each other and a string is not far behind. With it a packed array's element access is compiled almost to a memory load, which neither `unpack` on a string nor an FFI handler can match. We will run under the JIT, so the JIT numbers decide.
+- **Words, not bytes.** Nearly everything Doom's game logic touches is a 32-bit field (ints, `fixed_t`, pointers as addresses), and 32-bit access on a byte array is four loads, a shift and a sign fix. Words cost 1.5x on a byte *write* (a read-modify-write) and 1.4x on the column drawer, which is still about 15 ns a pixel, and they use a quarter of the memory.
+- **Strings lose** on every operation that matters: `unpack` allocates an array per read, and a write has to assign byte by byte to stay in place (`substr_replace` copies the whole string).
+- **`SplFixedArray` is slower than a plain array** on almost everything, which was a surprise, so there is no case for it.
+- **FFI wins only at bulk operations**, where `FFI::memcpy` is about 40x faster than a word loop. Bulk copies are rare and small enough (a screen is 16,000 words, about 35 us) that the loop is fine. FFI would still be useful at the edge, for handing the screen to X11, which is hand-written platform code anyway.
+- **`array_splice` is a trap:** it renumbers the whole array, so a 64 KB copy costs 70 ms. Bulk operations are word loops.
+
+How the generated code reaches the array matters as much as which array:
+
+- **In a loop, a local reference is 3 to 10x faster** than `Mem::$M[...]` or `$GLOBALS['M'][...]` (2.6 ns against 10 and 30 for a byte read).
+- **Binding it costs per call,** so the cheapest way matters: `global $M;` is 6 ns over the call floor, `$M = &$GLOBALS['M']` 15 ns, and a static property read with no binding is 9 ns but slower in a loop. (Passing `array &$M` as a parameter is free, but adds an argument to every signature and every function-table call, so is not worth it.) A function that touches memory once or twice can read the static property directly; with five accesses, binding wins by 18 ns.
+- **Rule for the emitter:** a function that accesses the memory binds it once with `global $M;` and uses `$M[...]` throughout. `global` is fine here, even though we chose `$GLOBALS[G::X]` for C globals, because this is one variable, accessed far more than any other.
+- **Never copy the array into a local** (`$M = $GLOBALS['M']`): a write would copy all 2 million elements.
+
+Details the model has to respect (step 12): cells hold *signed* 32-bit values, so every write canonicalises with `($v << 32) >> 32`; an unsigned read masks with `& 0xFFFFFFFF`; byte and 16-bit writes are a read-modify-write of the cell; an unaligned 32-bit access spans two cells; bulk copies are loops (word-wise when aligned, byte-wise otherwise, and direction-aware for `memmove`).
+
+### The memory model (`includes/Memory/`)
+
+- **`Memory`** is the flat memory: a little-endian, byte-addressed space held as the packed word array, which is also the global `$M`. Its methods (`read8u`/`read8s`/`read16u`/`read16s`/`read32s`/`read32u`, `write8`/`write16`/`write32`, `readBytes`/`writeBytes`, `readCString`, `strlen`, `memcpy`/`memmove`/`memset`/`memcmp`) work at any alignment and are *checked*: a null dereference, a read past the end, an unterminated string and the like throw `MemoryException`. They are what the translated libc functions and the platform code use. Constructing a `Memory` rebinds `$M`, so one is live at a time.
+- **`Access`** spells the same operations as PHP for the emitter to inline, in the forms that were measured: `global $M;` once per function, then `$M[$p >> 2]` and friends. There are aligned forms (a field at a known offset in an aligned struct) and `Any` forms (a pointer that came from a cast). It brackets any expression it is given, and insists on a plain variable or number where the address is used more than once. Generated code is *not* checked, which is the speed, so a bad pointer in translated code reads or writes the wrong word instead of throwing. A debugging mode that emits checked calls is a later option.
+- **`Layout`** is the address space: a 4 KB guard page so NULL and small offsets from it are caught, then the data segment, a 256 KB stack (emulated frames for locals that need an address, growing down from `stackTop`) and a heap of 8 MB (Doom's 6 MB zone is one allocation from it, with 2 MB over). The boundaries are multiples of 16. About 8.6 MB is 2.2 million words, so about 35 MB of PHP memory.
+- **`DataSegment`** is built at translation time: it reserves addresses for the tier 3 globals and string literals (interned, NUL-terminated, so a literal has one address), records their initial bytes, and produces the image that is loaded at the guard page when the program starts. Because addresses are final, the translator writes them into the emitted code as constants.
+- **`BumpAllocator`** is `malloc` for the few places Doom calls it directly. It never reuses memory, so `free` does nothing and everything it returns is still zero (so `calloc` needs nothing extra). It returns 0 when it runs out, as `malloc` does. Doom's own memory comes from its zone allocator, which is translated like the rest and runs on one big allocation from this.
+- **Testing:** `Memory` and every form in `Access` are checked, for every address and a spread of awkward values (negative, 255/256, 0x7FFFFFFF/0x80000000, wider than 32 bits), against `ByteModel`, a byte array that assembles multi-byte values one byte at a time and shares none of their tricks. Every test also checks that cells stay within signed 32 bits. I broke the code four ways on purpose to confirm the tests notice.
+- Measured: `writeBytes` 20 ms per MB (a whole WAD is well under 100 ms), `memmove` 0.3 ms per 64 KB under the JIT.
+
 ## Struct layouts (`build/index/layouts.json`)
 
 `composer layout` asks clang for the size, alignment and every field's offset and size, for every struct and union in the declaration index (86 of them: 87 records less forward declarations, plus nested ones). Nothing about layout is computed by us, and nothing is guessed: on i386 a `double` or `long long` inside a struct is 4-byte aligned, which a hand-written alignment rule would get wrong for anyone used to x86-64.

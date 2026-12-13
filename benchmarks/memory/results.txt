@@ -1,0 +1,152 @@
+Memory representation benchmarks (step 11 of docs/WORKING-PLAN.md)
+
+PHP 8.5.13 NTS in the php-doom image (Ubuntu 24.04, WSL2). Numbers are nanoseconds per operation, best of three, one worker
+process per (representation, mode). Every representation produced identical results and identical final memory.
+Reproduce:
+  docker run --rm -v "$PWD/benchmarks:/app/benchmarks" php-doom php benchmarks/memory/run.php 6
+  docker run --rm -v "$PWD/benchmarks:/app/benchmarks" php-doom php benchmarks/memory/run.php 6 array,array-words,words-static,words-globals,ffi,string-bytes "JIT (tracing),JIT (function),opcache"
+  docker run --rm -v "$PWD/benchmarks:/app/benchmarks" php-doom php -d opcache.enable_cli=1 -d opcache.file_update_protection=0 -d opcache.jit=tracing -d opcache.jit_buffer_size=128M benchmarks/memory/prologue.php
+
+Representations: string = string + unpack and in-place byte writes; string-bytes = same, composed from ord(); string-static = in a static
+property; array = packed array, one int per BYTE; array-words = packed array, one signed 32-bit int per WORD; words-static / words-globals =
+the words array reached through a static property / $GLOBALS instead of a local reference; spl / spl-words = SplFixedArray; ffi = FFI uint8_t
+buffer with int16_t and int32_t views cast over it.
+(In these first runs memcpy/memset on arrays used array_splice, which is O(the whole array): the loop-based versions are in the second run.)
+
+================ RUN 1: all representations (array-words bulk ops here are array_splice; see run 2)
+All representations agree on every result and on the final memory.
+
+== no opcache (ns per operation; lower is better)
+                        string  string-bytes string-static         array   array-words           spl     spl-words           ffi
+baseline                 30.36         30.54         30.14         31.97         28.94         32.82        *26.41         26.83
+u8_read                  50.17         52.02         68.25        *30.87         58.38         40.84         89.95         56.34
+u8_write                 63.05         61.73         74.46        *43.33        115.56         51.33        121.75         74.69
+i16_read                133.75        105.14        149.36         73.82         70.44         81.56          72.3        *66.89
+i32_read                139.45        184.73         260.9        119.07         45.94        145.93        *44.18         46.16
+i32_write               208.25        211.53        254.14        142.44         68.78        164.78        *65.99         67.97
+i32_unaligned           118.49        179.31        244.14       *109.13        132.25           139        146.03        119.08
+column                  152.57        148.89        187.24       *117.32        223.41        123.05         235.7        126.54
+struct_update           127.68        163.71        241.35        104.24        *30.87        124.31         35.95         40.21
+memcpy_bulk              17.53         20.36         19.77       1516.79        363.94         45.94         11.66         *0.03
+memset_bulk              18.37         18.73         19.78       1592.67        388.66         33.38         13.77         *0.03
+memcpy_loop               83.7        135.51        113.67          84.8        140.98        *64.31        173.59         75.19
+call_u8_read             83.94        137.24         88.04        100.62         91.48        *74.79         99.46        121.54
+RSS MB                       9           8.9             9           129            33         128.9          32.9           9.1
+
+== opcache (ns per operation; lower is better)
+                        string  string-bytes string-static         array   array-words           spl     spl-words           ffi
+baseline                  27.4         19.78          18.7         18.51        *17.54         19.04         17.82         19.84
+u8_read                  56.95          41.9         57.63        *22.52          41.6         27.49         52.53         26.25
+u8_write                 49.02         50.56         60.96        *31.39         76.41         39.42        100.27         45.88
+i16_read                110.38         87.64        129.76         55.75         53.44         66.67         63.81        *37.91
+i32_read                115.95         171.3        231.55         80.05         *30.4        110.29         38.22         39.45
+i32_write               193.12        182.74        246.79        114.86        *49.26        156.29         56.92         61.94
+i32_unaligned           113.11        158.57        255.86        *83.39        111.67        111.53        133.18        111.86
+column                  127.28        130.43        173.94        *86.22        182.05        113.07        217.98         125.8
+struct_update           118.03        155.83        230.98         98.72        *24.47        118.15         32.98          36.2
+memcpy_bulk              16.96         20.19         22.51       1596.93        384.44          46.8         12.06         *0.04
+memset_bulk              16.89         23.86         21.65       1121.59        399.57         35.11         12.33         *0.03
+memcpy_loop              69.04         73.16        126.84        *29.71        149.53         56.25        135.32         60.05
+call_u8_read             79.41         97.38         84.39         *43.5         90.83         71.91         92.49         93.75
+RSS MB                     8.8           8.9           8.9         128.9          32.8         128.9          32.8           8.9
+
+== JIT (tracing) (ns per operation; lower is better)
+                        string  string-bytes string-static         array   array-words           spl     spl-words           ffi
+baseline                     1         *0.94          1.03          1.01          0.99          1.12          0.96          1.07
+u8_read                   8.07          7.66         12.06         *2.65          2.73          8.33          8.41          8.08
+u8_write                 16.91         18.85         20.78         *8.56         12.87         16.36         26.62         20.74
+i16_read                 68.22            16         24.51          3.65         *3.14         15.52          7.96           8.4
+i32_read                 70.42         45.01         48.01          7.42         *2.58         31.98          7.75          9.22
+i32_write                73.06          72.6         87.46         33.64         *8.89         59.58         17.77         20.01
+i32_unaligned            65.08         29.26         46.01          6.38         *6.05         32.54          17.4         32.09
+column                   33.88          33.8         44.93        *10.85         15.81         32.77         45.04         32.07
+struct_update            79.58         43.75         61.72         94.21          *3.1         40.52         10.98         12.63
+memcpy_bulk              38.81         20.57         21.92       1111.53        390.82         21.52          5.51         *0.04
+memset_bulk              22.15          22.6         21.95          1086        383.43         16.86          4.22         *0.03
+memcpy_loop              22.61         24.18         31.75        *15.22         19.17         24.94         36.85         28.27
+call_u8_read             37.96            43        *26.08         56.44         45.58         38.27         45.03         48.88
+RSS MB                     8.7           8.8           8.7         128.7          32.8         128.7          32.7           8.7
+
+
+================ RUN 2: the leading candidates, with word-loop bulk operations, and the variants of how the array is reached
+All representations agree on every result and on the final memory.
+
+== opcache (ns per operation; lower is better)
+                         array   array-words  words-static words-globals           ffi  string-bytes
+baseline                *19.16         21.79         30.24         21.55         20.96         21.09
+u8_read                  *22.9          48.4         69.15         76.46          27.9         42.44
+u8_write                *33.11         81.58         115.5        118.03         45.95         50.92
+i16_read                 52.56         57.53         73.96         81.13        *36.22         92.89
+i32_read                 84.79         *29.4         51.76         68.95         37.33        163.36
+i32_write               125.56         *50.8         55.49         55.29         56.49         180.5
+i32_unaligned           *77.12        111.27        142.67        154.97         102.8        157.75
+column                  *81.39        168.78        245.62        263.27        109.23         120.7
+struct_update            86.11        *24.91         42.15         44.69         28.54        153.68
+memcpy_bulk            1148.15          7.98         16.87         16.74         *0.03         19.79
+memset_bulk            1149.04          5.51          8.37          8.33         *0.02          20.2
+memcpy_loop             *28.65        109.14        162.45        173.17         55.57         70.45
+call_u8_read            *44.16         86.95         84.02         89.56         91.47         82.68
+RSS MB                   128.8          32.8          32.8          32.8           8.9           8.9
+
+== JIT (function) (ns per operation; lower is better)
+                         array   array-words  words-static words-globals           ffi  string-bytes
+baseline                 *2.53          2.64          2.89          2.86          2.62          2.78
+u8_read                   *3.6          4.95         10.83         22.57          8.99           8.6
+u8_write                 *8.37            13          28.4         49.61         18.23         19.12
+i16_read                 10.06         *6.04         11.27         22.58          9.48         18.36
+i32_read                 19.15         *3.85          10.2         23.15          8.77         36.78
+i32_write                31.62         *8.52         18.13          25.5         18.09         74.32
+i32_unaligned            16.62        *10.34         21.18         45.78         41.34         35.56
+column                  *15.74         30.65         57.23         95.42         37.24         35.03
+struct_update             22.1         *4.66         12.02         22.67         12.17           148
+memcpy_bulk            1145.63          2.17          5.83         10.73         *0.03         18.49
+memset_bulk             1158.4          2.03          3.86          6.23         *0.03         21.13
+memcpy_loop              *6.58         16.45         41.66         80.02         27.68         71.56
+call_u8_read            *27.19         35.55         30.51         54.47         51.47         81.05
+RSS MB                   128.6          32.6          32.6          32.6           8.7           8.5
+
+== JIT (tracing) (ns per operation; lower is better)
+                         array   array-words  words-static words-globals           ffi  string-bytes
+baseline                  1.03          0.91          1.07          1.44         *0.89           0.9
+u8_read                   2.63         *2.59          9.77         30.28          7.55          7.72
+u8_write                 *8.23         12.05         36.27         42.82          20.5         18.36
+i16_read                  3.51         *2.87         13.34         20.41         23.18         15.29
+i32_read                  7.08         *2.38         13.96          20.4          8.21         31.41
+i32_write                31.47         *8.07         18.58         19.69         21.24         60.43
+i32_unaligned             6.22         *5.67         24.54         45.29         31.27          24.7
+column                  *10.52         15.22         42.46          91.7          31.9         27.25
+struct_update            87.62         *3.06          9.12         22.98         12.11         35.55
+memcpy_bulk            1193.44          2.16          4.51         11.03         *0.05         18.04
+memset_bulk             968.16          1.98          2.46          5.31         *0.03         18.24
+memcpy_loop              *5.83         12.78         31.73         60.22         29.85         19.67
+call_u8_read             22.34         35.27         *22.2         29.85         49.38         33.87
+RSS MB                   128.7          32.7          32.7          32.8           8.8           8.7
+
+
+================ PROLOGUE: cost per call of getting at the memory array
+--- -d opcache.enable_cli=0
+no memory access (floor)       29.9 ns per call
+$M = &$GLOBALS[...]            49.4 ns per call
+global $M;                     45.7 ns per call
+$M = &Mem::$M                  41.8 ns per call
+Mem::$M[...] (no bind)         39.9 ns per call
+$GLOBALS[..][...] (no bind)    43.9 ns per call
+array &$M parameter            32.7 ns per call
+
+2 reads, bound reference       54.2 ns per call
+2 reads, static property       74.0 ns per call
+5 reads, bound reference       89.8 ns per call
+5 reads, static property      136.6 ns per call
+--- -d opcache.enable_cli=1 -d opcache.file_update_protection=0 -d opcache.jit=tracing -d opcache.jit_buffer_size=128M
+no memory access (floor)       11.0 ns per call
+$M = &$GLOBALS[...]            25.5 ns per call
+global $M;                     16.9 ns per call
+$M = &Mem::$M                  20.8 ns per call
+Mem::$M[...] (no bind)         19.9 ns per call
+$GLOBALS[..][...] (no bind)    28.3 ns per call
+array &$M parameter            11.4 ns per call
+
+2 reads, bound reference       30.6 ns per call
+2 reads, static property       27.1 ns per call
+5 reads, bound reference       29.2 ns per call
+5 reads, static property       49.9 ns per call
