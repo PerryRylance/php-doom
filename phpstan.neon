@@ -22,3 +22,24 @@ parameters:
         - runtime/headless
         - play.php
     tmpDir: build/.phpstan
+    ignoreErrors:
+        # NB: libX11 is called through FFI, whose functions, structs and out-parameters PHPStan can't know (every call is a method that
+        # isn't there, every result is mixed). Only the two files that use it, and only what FFI causes.
+        -
+            identifiers:
+                - method.notFound
+                - property.notFound
+                - property.nonObject
+                - assign.propertyType
+                - cast.int
+                - offsetAccess.nonOffsetAccessible
+                - encapsedStringPart.nonString
+            path: runtime/X11.php
+        -
+            identifiers:
+                - method.notFound
+                - property.notFound
+                - property.nonObject
+                - offsetAccess.nonOffsetAccessible
+                - argument.type
+            path: tests/Unit/Runtime/X11Test.php

@@ -1,24 +1,24 @@
 <?php
 
-// Plays the translated game, headless or to a viewer.
+// Plays the translated game, headless or in a window.
 //
 //   php play.php <demo> [trace file]    play a demo and write its trace (e.g. demo1, or the path of a .lmp), as the reference does
-//   php play.php --serve [port]         wait for a viewer to connect to the port (default 5900, or PORT), then play to it in real
-//                                       time: with no demo given, Doom's own attract loop (title, demos, credits) for ever
-//   php play.php --serve <demo>         the same, for one demo
+//   php play.php --display              play in a window on the X display in DISPLAY, in real time: with no demo given, Doom's own
+//                                       attract loop (title, demos, credits) for ever
+//   php play.php --display <demo>       the same, for one demo
 //
 // WAD       the IWAD (default: DOOM.WAD, the Ultimate Doom one; not in the repository, so mount it)
+// SCALE     how many times as big the window is as the game's 320x200 (default 2)
 // TRACE_DIR where the trace goes if none is given (default: build/php-traces)
 // PHPDOOM_DETAIL_TIC=<hex> adds the field-by-field state of that tic to the trace, as in the reference
 //
 // Needs `composer build`'s output. Compare a trace with the reference's: `php compare-traces.php reference.trace port.trace`.
-// The viewer protocol is in runtime/Link.php.
 
 use Doom\Clock;
 use Doom\Image;
-use Doom\Link;
 use Doom\Machine;
 use Doom\Video;
+use Doom\X11;
 use PerryRylance\PhpDoom\Memory\Layout;
 
 $root = __DIR__;
@@ -29,20 +29,14 @@ require "$root/vendor/autoload.php";
 $argv = $_SERVER['argv'] ?? [];
 $arguments = array_slice($argv, 1);
 $serve = false;
-$port = (int) (getenv('PORT') ?: 5900);
 $positional = [];
 
 while ($arguments !== [])
 {
     $argument = array_shift($arguments);
 
-    if ($argument === '--serve')
-    {
+    if ($argument === '--display')
         $serve = true;
-
-        if (isset($arguments[0]) && ctype_digit($arguments[0]))
-            $port = (int) array_shift($arguments);
-    }
     else
         $positional []= $argument;
 }
@@ -51,7 +45,7 @@ $demo = $positional[0] ?? null;
 
 if ($demo === null && !$serve)
 {
-    fwrite(STDERR, "usage: php play.php <demo> [trace file]\n       php play.php --serve [port] [demo]\n");
+    fwrite(STDERR, "usage: php play.php <demo> [trace file]\n       php play.php --display [demo]\n");
     exit(2);
 }
 
@@ -129,13 +123,16 @@ if ($demoPath !== null)
 
 if ($serve)
 {
-    $link = new Link(Doom\SCREENWIDTH, Doom\SCREENHEIGHT);
-    $link->listen('0.0.0.0', $port);
+    try
+    {
+        Video::$screen = new X11(Doom\SCREENWIDTH, Doom\SCREENHEIGHT, max(1, (int) (getenv('SCALE') ?: 2)));
+    }
+    catch (RuntimeException $e)
+    {
+        fwrite(STDERR, $e->getMessage() . "\n");
+        exit(1);
+    }
 
-    fwrite(STDERR, "Waiting for a viewer on port $port\n");
-    $link->wait();
-
-    Video::$link = $link;
     Clock::$realTime = true;
 
     // NB: docker stop is SIGTERM and Ctrl-C is SIGINT, and a process that is PID 1 in a container has no default for either
@@ -146,24 +143,26 @@ if ($serve)
         pcntl_signal(SIGINT, static fn() => exit(0));
     }
 
-    fwrite(STDERR, $demoPath === null ? "Viewer connected: playing the attract loop (Ctrl-C to stop)\n" : "Viewer connected: playing $demoPath\n");
+    fwrite(STDERR, $demoPath === null ? "Playing the attract loop (close the window or Ctrl-C to stop)\n" : "Playing $demoPath\n");
 }
-$argv = Doom\malloc((count($words) + 1) * 4);
+
+// NB: The game's own argc and argv, in its memory
+$emulated = Doom\malloc((count($words) + 1) * 4);
 
 foreach ($words as $i => $word)
-    Machine::$memory->write32($argv + $i * 4, Machine::cstring($word));
+    Machine::$memory->write32($emulated + $i * 4, Machine::cstring($word));
 
-Machine::$memory->write32($argv + count($words) * 4, 0);
+Machine::$memory->write32($emulated + count($words) * 4, 0);
 
 $started = microtime(true);
 
 try
 {
-    Doom\main(count($words), $argv);
+    Doom\main(count($words), $emulated);
 }
-catch (Doom\ViewerGone)
+catch (Doom\ScreenClosed)
 {
-    fwrite(STDERR, "The viewer disconnected\n");
+    fwrite(STDERR, "The window was closed\n");
     exit(0);
 }
 catch (Throwable $e)

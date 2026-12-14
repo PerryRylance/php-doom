@@ -7,9 +7,10 @@
 #     git submodule update --init --recursive
 #     docker build -t php-doom .
 #
-# To play (DOOM.WAD is yours to supply and is never in the image), then connect a viewer to port 5900. The game waits for it:
+# To play, the game needs an X server to show itself on (yours: see docs/PLAYING.md for Windows, macOS and Linux), and DOOM.WAD,
+# which is yours to supply and is never in the image. For example, with an X server on the host listening for TCP:
 #
-#     docker run --rm -p 127.0.0.1:5900:5900 -v "$PWD/DOOM.WAD:/app/DOOM.WAD:ro" php-doom
+#     docker run --rm -e DISPLAY=host.docker.internal:0 -v "$PWD/DOOM.WAD:/app/DOOM.WAD:ro" php-doom
 #
 # Anything else is run by naming it: docker run --rm php-doom composer check
 #
@@ -35,6 +36,7 @@ RUN apt-get update \
         clang-${CLANG_VERSION} \
         gcc-multilib \
         libx11-dev libxext-dev \
+        xvfb \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -58,7 +60,4 @@ RUN bash scripts/prep-doom.sh \
 # The game itself: translated from those ASTs, so that starting it is instant. (It needs no WAD to be built, only to be played.)
 RUN composer build
 
-# The video link (runtime/Link.php): the game waits here for a viewer
-EXPOSE 5900
-
-CMD ["php", "-d", "memory_limit=2G", "play.php", "--serve", "5900"]
+CMD ["php", "-d", "memory_limit=2G", "play.php", "--display"]
