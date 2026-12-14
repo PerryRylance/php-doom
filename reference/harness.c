@@ -143,39 +143,47 @@ static void walk_state(visit_fn v, void *ctx)
     v(ctx, "random", 0, "prndindex", prndindex);
     v(ctx, "random", 0, "rndindex", rndindex);
 
-    // NB: Mobjs are numbered by their place in the thinker list, which is the order they act in
-    for (th = thinkercap.next; th != &thinkercap; th = th->next)
+    // NB: The thinkers and the sectors are of a level, and outside one (the title, the demo screens, the intermission) there are none,
+    // or what is left of the last one: the list isn't set up, or its memory has been freed
+    if (gamestate == GS_LEVEL)
     {
-        mobj_t *mo;
+        // NB: Mobjs are numbered by their place in the thinker list, which is the order they act in
+        for (th = thinkercap.next; th != &thinkercap; th = th->next)
+        {
+            mobj_t *mo;
 
-        if (th->function.acp1 != (actionf_p1) P_MobjThinker)
-            continue;
+            if (th->function.acp1 != (actionf_p1) P_MobjThinker)
+                continue;
 
-        mo = (mobj_t *) th;
+            mo = (mobj_t *) th;
 
-        v(ctx, "mobj", n, "type", mo->type);
-        v(ctx, "mobj", n, "x", mo->x);
-        v(ctx, "mobj", n, "y", mo->y);
-        v(ctx, "mobj", n, "z", mo->z);
-        v(ctx, "mobj", n, "angle", (int32_t) mo->angle);
-        v(ctx, "mobj", n, "momx", mo->momx);
-        v(ctx, "mobj", n, "momy", mo->momy);
-        v(ctx, "mobj", n, "momz", mo->momz);
-        v(ctx, "mobj", n, "health", mo->health);
-        v(ctx, "mobj", n, "flags", mo->flags);
-        v(ctx, "mobj", n, "tics", mo->tics);
-        v(ctx, "mobj", n, "state", mo->state == NULL ? -1 : (int32_t) (mo->state - states));
+            v(ctx, "mobj", n, "type", mo->type);
+            v(ctx, "mobj", n, "x", mo->x);
+            v(ctx, "mobj", n, "y", mo->y);
+            v(ctx, "mobj", n, "z", mo->z);
+            v(ctx, "mobj", n, "angle", (int32_t) mo->angle);
+            v(ctx, "mobj", n, "momx", mo->momx);
+            v(ctx, "mobj", n, "momy", mo->momy);
+            v(ctx, "mobj", n, "momz", mo->momz);
+            v(ctx, "mobj", n, "health", mo->health);
+            v(ctx, "mobj", n, "flags", mo->flags);
+            v(ctx, "mobj", n, "tics", mo->tics);
+            v(ctx, "mobj", n, "state", mo->state == NULL ? -1 : (int32_t) (mo->state - states));
 
-        n++;
+            n++;
+        }
     }
 
     walk_player(v, ctx, &players[0]);
 
-    for (i = 0; i < numsectors; i++)
+    if (gamestate == GS_LEVEL)
     {
-        v(ctx, "sector", i, "floorheight", sectors[i].floorheight);
-        v(ctx, "sector", i, "ceilingheight", sectors[i].ceilingheight);
-        v(ctx, "sector", i, "lightlevel", sectors[i].lightlevel);
+        for (i = 0; i < numsectors; i++)
+        {
+            v(ctx, "sector", i, "floorheight", sectors[i].floorheight);
+            v(ctx, "sector", i, "ceilingheight", sectors[i].ceilingheight);
+            v(ctx, "sector", i, "lightlevel", sectors[i].lightlevel);
+        }
     }
 }
 
@@ -225,6 +233,21 @@ static const char *caller_name(void *address)
     return "?";
 }
 
+// A run that isn't a demo has no end of its own: PHPDOOM_STOP_TIC=<decimal> ends it after that tic
+static int stop_tic(void)
+{
+    static int stop = -1;
+
+    if (stop < 0)
+    {
+        const char *text = getenv("PHPDOOM_STOP_TIC");
+
+        stop = text != NULL && text[0] != '\0' ? atoi(text) : 0;
+    }
+
+    return stop;
+}
+
 void __wrap_G_Ticker(void)
 {
     open_trace();
@@ -238,6 +261,9 @@ void __wrap_G_Ticker(void)
         if (gametic == detail_tic())
             walk_state(print_visit, phpdoom_trace);
     }
+
+    if (stop_tic() > 0 && gametic >= stop_tic())
+        exit(0);
 }
 
 int __real_P_Random(void);

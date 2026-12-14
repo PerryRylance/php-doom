@@ -1,0 +1,38 @@
+# stop: 900
+#
+# Keys typed into the game as it starts: `call down|up key`, the call being the number of the call of I_StartTic that posts it
+# (see reference/i_video.c). Key codes are Doom's (doomdef.h): 13 enter, 27 escape, 0xad up, 0xaf down, 0xac left, 0xae right,
+# 157 control (fire), 0xb6 shift is 0x80+0x36 (run), and a single character is itself.
+#
+# Any key in the attract loop opens the menu, so Enter does, and then New Game, the episode and the skill are all Enter
+20 down 13
+24 up 13
+40 down 13
+44 up 13
+60 down 13
+64 up 13
+80 down 13
+84 up 13
+# In the game after its start: walk forward
+300 down 0xad
+420 up 0xad
+# Turn right
+430 down 0xae
+470 up 0xae
+# Walk on, running
+480 down 0xad
+480 down 182
+600 up 0xad
+600 up 182
+# Fire the pistol, three times
+610 down 157
+614 up 157
+626 down 157
+630 up 157
+642 down 157
+646 up 157
+# Use, and back up
+660 down ' '
+664 up ' '
+670 down 0xaf
+720 up 0xaf

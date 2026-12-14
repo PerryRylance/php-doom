@@ -206,35 +206,45 @@ final class Trace
         $visit('random', 0, 'prndindex', $GLOBALS[G::PRNDINDEX]);
         $visit('random', 0, 'rndindex', $GLOBALS[G::RNDINDEX]);
 
-        // NB: Mobjs are numbered by their place in the thinker list, which is the order they act in
-        $cap = A::THINKERCAP;
-        $thinker = Funcs::$index['P_MobjThinker'];
-        $n = 0;
+        // NB: The thinkers and the sectors are of a level, and outside one (the title, the demo screens, the intermission) there are none,
+        // or what is left of the last one: the list isn't set up, or its memory has been freed
+        $inLevel = $GLOBALS[G::GAMESTATE] === GS_LEVEL;
 
-        for ($th = $memory->read32u($cap + thinker_s::NEXT); $th !== $cap; $th = $memory->read32u($th + thinker_s::NEXT))
+        if ($inLevel)
         {
-            if ($memory->read32u($th + thinker_s::FUNCTION) !== $thinker)
-                continue;
+            // NB: Mobjs are numbered by their place in the thinker list, which is the order they act in
+            $cap = A::THINKERCAP;
+            $thinker = Funcs::$index['P_MobjThinker'];
+            $n = 0;
 
-            foreach (['type' => mobj_s::TYPE, 'x' => mobj_s::X, 'y' => mobj_s::Y, 'z' => mobj_s::Z, 'angle' => mobj_s::ANGLE, 'momx' => mobj_s::MOMX, 'momy' => mobj_s::MOMY, 'momz' => mobj_s::MOMZ, 'health' => mobj_s::HEALTH, 'flags' => mobj_s::FLAGS, 'tics' => mobj_s::TICS] as $name => $offset)
-                $visit('mobj', $n, $name, $memory->read32s($th + $offset));
+            for ($th = $memory->read32u($cap + thinker_s::NEXT); $th !== $cap; $th = $memory->read32u($th + thinker_s::NEXT))
+            {
+                if ($memory->read32u($th + thinker_s::FUNCTION) !== $thinker)
+                    continue;
 
-            $visit('mobj', $n, 'state', self::stateIndex($memory->read32u($th + mobj_s::STATE)));
+                foreach (['type' => mobj_s::TYPE, 'x' => mobj_s::X, 'y' => mobj_s::Y, 'z' => mobj_s::Z, 'angle' => mobj_s::ANGLE, 'momx' => mobj_s::MOMX, 'momy' => mobj_s::MOMY, 'momz' => mobj_s::MOMZ, 'health' => mobj_s::HEALTH, 'flags' => mobj_s::FLAGS, 'tics' => mobj_s::TICS] as $name => $offset)
+                    $visit('mobj', $n, $name, $memory->read32s($th + $offset));
 
-            $n++;
+                $visit('mobj', $n, 'state', self::stateIndex($memory->read32u($th + mobj_s::STATE)));
+
+                $n++;
+            }
         }
 
         self::player($visit, A::PLAYERS);
 
-        $sectors = $GLOBALS[G::SECTORS];
-
-        for ($i = 0, $count = $GLOBALS[G::NUMSECTORS]; $i < $count; $i++)
+        if ($inLevel)
         {
-            $sector = $sectors + $i * sector_t::SIZEOF;
+            $sectors = $GLOBALS[G::SECTORS];
 
-            $visit('sector', $i, 'floorheight', $memory->read32s($sector + sector_t::FLOORHEIGHT));
-            $visit('sector', $i, 'ceilingheight', $memory->read32s($sector + sector_t::CEILINGHEIGHT));
-            $visit('sector', $i, 'lightlevel', $memory->read16s($sector + sector_t::LIGHTLEVEL));
+            for ($i = 0, $count = $GLOBALS[G::NUMSECTORS]; $i < $count; $i++)
+            {
+                $sector = $sectors + $i * sector_t::SIZEOF;
+
+                $visit('sector', $i, 'floorheight', $memory->read32s($sector + sector_t::FLOORHEIGHT));
+                $visit('sector', $i, 'ceilingheight', $memory->read32s($sector + sector_t::CEILINGHEIGHT));
+                $visit('sector', $i, 'lightlevel', $memory->read16s($sector + sector_t::LIGHTLEVEL));
+            }
         }
     }
 
@@ -290,6 +300,14 @@ function G_Ticker(): void
 
     if (Trace::active())
         Trace::afterTic();
+
+    // NB: A run that isn't a demo has no end of its own: PHPDOOM_STOP_TIC=<decimal> ends it after that tic
+    static $stop = null;
+
+    $stop ??= (int) (\getenv('PHPDOOM_STOP_TIC') ?: 0);
+
+    if ($stop > 0 && Trace::tic() >= $stop)
+        exit(0);
 }
 
 function P_Random(): int

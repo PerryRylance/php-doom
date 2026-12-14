@@ -31,7 +31,17 @@ frame):
 
 The state hash covers, in order: `prndindex` and `rndindex`; every mobj on the thinker list in list order (type, x, y, z,
 angle, momx, momy, momz, health, flags, tics, state index); player 0 (state, health, armor, weapons, ammo, powers, keys,
-viewz, viewheight, bob, counters); and every sector's floor, ceiling and light.
+viewz, viewheight, bob, counters); and every sector's floor, ceiling and light. The mobjs and the sectors are only of a level, so they
+are left out when `gamestate` isn't `GS_LEVEL` (the title, the demo screens, the intermission: there is no thinker list then, or it is
+what is left of a level that has been freed). A demo is always in a level, so this changes nothing for demos.
+
+## Keys and runs that aren't demos
+
+`attract` as the demo (`scripts/run-reference.sh attract`) is no demo: the game as it starts, with its title, demos and credits. It has no
+end of its own, so `PHPDOOM_STOP_TIC=<n>` (decimal) ends any run after that tic. `PHPDOOM_INPUT=<file>` types keys into it: lines of
+`call down|up key`, `call` being the number of the call of `I_StartTic` that posts the event (the first is 1) and `key` a Doom key code
+(`doomdef.h`; decimal or `0x`) or a single character; lines starting `#` are comments. The port reads the same file the same way, so a
+scenario is compared like a demo is: `tests/Fixtures/input/` and `composer verify:port`.
 
 ## Running
 

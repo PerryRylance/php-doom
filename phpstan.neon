@@ -32,6 +32,7 @@ parameters:
                 - property.nonObject
                 - assign.propertyType
                 - cast.int
+                - argument.type
                 - offsetAccess.nonOffsetAccessible
                 - encapsedStringPart.nonString
             path: runtime/X11.php

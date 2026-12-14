@@ -103,13 +103,18 @@ register_shutdown_function(static function () use ($run): void
     @rmdir($run);
 });
 
-$demoPath = $demo === null ? null : (is_file($demo) ? (string) realpath($demo) : $demo);
+// NB: `attract` is no demo: the game as it runs when it is started (the title, the demos, the credits), which is where keys are of use
+$demoPath = $demo === null || $demo === 'attract' ? null : (is_file($demo) ? (string) realpath($demo) : $demo);
 
 putenv("DOOMWADDIR=$run");
 putenv("HOME=$run");
 
 if ($trace !== null)
     putenv('PHPDOOM_TRACE=' . (str_starts_with($trace, '/') ? $trace : getcwd() . "/$trace"));
+
+// NB: It runs in a directory of its own, so a relative path has to be made absolute first
+if (is_string(getenv('PHPDOOM_INPUT')) && getenv('PHPDOOM_INPUT') !== '')
+    putenv('PHPDOOM_INPUT=' . realpath((string) getenv('PHPDOOM_INPUT')));
 
 chdir($run);
 
@@ -125,7 +130,10 @@ if ($serve)
 {
     try
     {
-        Video::$screen = new X11(Doom\SCREENWIDTH, Doom\SCREENHEIGHT, max(1, (int) (getenv('SCALE') ?: 2)));
+        $screen = new X11(Doom\SCREENWIDTH, Doom\SCREENHEIGHT, max(1, (int) (getenv('SCALE') ?: 2)));
+        $screen->onKey(Video::postKey(...));
+
+        Video::$screen = $screen;
     }
     catch (RuntimeException $e)
     {

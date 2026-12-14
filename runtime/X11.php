@@ -15,10 +15,16 @@ use FFI;
 
 final class X11 implements Screen
 {
+    private const int KEY_PRESS = 2;
+    private const int KEY_RELEASE = 3;
+    private const int FOCUS_OUT = 10;
     private const int EXPOSE = 12;
     private const int CLIENT_MESSAGE = 33;
     private const int DESTROY_NOTIFY = 17;
 
+    private const int KEY_PRESS_MASK = 1 << 0;
+    private const int KEY_RELEASE_MASK = 1 << 1;
+    private const int FOCUS_CHANGE_MASK = 1 << 21;
     private const int EXPOSURE_MASK = 1 << 15;
     private const int STRUCTURE_NOTIFY_MASK = 1 << 17;
 
@@ -52,6 +58,12 @@ final class X11 implements Screen
     private string $last = '';
 
     private bool $open = true;
+
+    /** @var (\Closure(int, bool): void)|null told of each key, as its Doom code and whether it is down */
+    private ?\Closure $onKey = null;
+
+    /** @var array<int, true> the keys that are down, by Doom code */
+    private array $held = [];
 
     public function __construct(private int $width, private int $height, private int $scale = 2, ?string $display = null, string $title = 'PHP DOOM')
     {
@@ -90,7 +102,12 @@ final class X11 implements Screen
         $this->window = (int) $this->x->XCreateSimpleWindow($this->display, $root, 0, 0, $this->pixelWidth, $this->pixelHeight, 0, 0, 0);
 
         $this->x->XStoreName($this->display, $this->window, $title);
-        $this->x->XSelectInput($this->display, $this->window, self::EXPOSURE_MASK | self::STRUCTURE_NOTIFY_MASK);
+        $this->x->XSelectInput($this->display, $this->window, self::KEY_PRESS_MASK | self::KEY_RELEASE_MASK | self::FOCUS_CHANGE_MASK | self::EXPOSURE_MASK | self::STRUCTURE_NOTIFY_MASK);
+
+        // NB: By default a key that is held down arrives as a release and a press for every repeat, with this as a press for every
+        // repeat and the release when it is let go: which is what the game wants of a key that is held. A server without it says no, and
+        // the game copes with the other, as it always did
+        $this->x->XkbSetDetectableAutoRepeat($this->display, 1, null);
 
         // NB: Closing the window arrives as a message to the program, if the program asks for it, and not as the connection being cut
         $this->deleteAtom = (int) $this->x->XInternAtom($this->display, 'WM_DELETE_WINDOW', 0);
@@ -146,6 +163,16 @@ final class X11 implements Screen
         return $this->window;
     }
 
+    /**
+     * Who is told of the keys: `$onKey($doomKey, $down)`, with the key as the game's code for it (see Keys).
+     *
+     * @param \Closure(int, bool): void $onKey
+     */
+    public function onKey(\Closure $onKey): void
+    {
+        $this->onKey = $onKey;
+    }
+
     public function palette(string $palette): void
     {
         $this->pixels = [];
@@ -173,7 +200,15 @@ final class X11 implements Screen
 
             $type = $this->event->type;
 
-            if ($type === self::EXPOSE)
+            if ($type === self::KEY_PRESS || $type === self::KEY_RELEASE)
+                $this->key(Keys::fromKeysym((int) $this->x->XLookupKeysym(FFI::addr($this->event->xkey), 0)), $type === self::KEY_PRESS);
+            else if ($type === self::FOCUS_OUT)
+            {
+                // NB: A key let go of while another window has the keyboard isn't heard of here, and would stay down
+                foreach (array_keys($this->held) as $key)
+                    $this->key($key, false);
+            }
+            else if ($type === self::EXPOSE)
             {
                 // NB: What was in a window that has been covered is gone, so it is drawn again
                 if ($this->last !== '')
@@ -184,6 +219,17 @@ final class X11 implements Screen
             else if ($type === self::DESTROY_NOTIFY)
                 throw new ScreenClosed('The window was destroyed');
         }
+    }
+
+    private function key(int $key, bool $down): void
+    {
+        if ($down)
+            $this->held[$key] = true;
+        else
+            unset($this->held[$key]);
+
+        if ($this->onKey !== null)
+            ($this->onKey)($key, $down);
     }
 
     private function draw(): void
@@ -273,6 +319,22 @@ final class X11 implements Screen
                 int format;
                 union { char b[20]; short s[10]; long l[5]; } data;
             } xclient;
+            struct
+            {
+                int type;
+                unsigned long serial;
+                int send_event;
+                Display *display;
+                XID window;
+                XID root;
+                XID subwindow;
+                unsigned long time;
+                int x, y;
+                int x_root, y_root;
+                unsigned int state;
+                unsigned int keycode;
+                int same_screen;
+            } xkey;
             long pad[24];
         } XEvent;
 
@@ -295,5 +357,7 @@ final class X11 implements Screen
         int XSync(Display *display, int discard);
         int XPending(Display *display);
         int XNextEvent(Display *display, XEvent *event);
+        unsigned long XLookupKeysym(void *key_event, int index);
+        int XkbSetDetectableAutoRepeat(Display *display, int detectable, int *supported);
         C;
 }

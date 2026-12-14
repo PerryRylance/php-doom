@@ -20,6 +20,8 @@ Then give the container the address of your X server in `DISPLAY` and your WAD, 
 
 (PowerShell is `${PWD}`, bash and zsh `$PWD`. Display `:0` is the first one; use whichever number your X server says.)
 
+The window takes the keyboard (click it if your window manager wants that): **Enter** or any key opens the menu from the attract loop, then New Game, and play with the original's keys: arrows to move and turn, **Ctrl** to fire, **Space** to use (open doors, press switches), **Shift** to run, **Alt** to strafe, **1-7** for weapons, **Tab** for the map, **Esc** for the menu, `F1`-`F12` as they were. There is no mouse, which is how it was first played.
+
 Close the window to stop: the game ends and the container removes itself. Ctrl-C in its terminal, or `docker stop`, also stops it.
 
 `-e SCALE=3` makes the window three times the size (the default is 2). The window is a fixed size; Doom's 320x200 is drawn at a whole number of pixels each, so it stays sharp.

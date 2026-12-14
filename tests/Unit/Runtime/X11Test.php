@@ -66,8 +66,25 @@ class X11Test extends TestCase
                     int format;
                     union { char b[20]; short s[10]; long l[5]; } data;
                 } xclient;
+                struct
+                {
+                    int type;
+                    unsigned long serial;
+                    int send_event;
+                    Display *display;
+                    unsigned long window;
+                    unsigned long root;
+                    unsigned long subwindow;
+                    unsigned long time;
+                    int x, y;
+                    int x_root, y_root;
+                    unsigned int state;
+                    unsigned int keycode;
+                    int same_screen;
+                } xkey;
                 long pad[24];
             } XEvent;
+            unsigned char XKeysymToKeycode(Display *display, unsigned long keysym);
             int XSendEvent(Display *display, unsigned long window, int propagate, long event_mask, XEvent *event);', 'libX11.so.6');
     }
 
@@ -249,6 +266,80 @@ class X11Test extends TestCase
         }
 
         $this->addToAssertionCount(1);
+    }
+
+    /**
+     * Sends a key event to the window, as the X server would have: with the keycode the server has for the keysym, which is what the
+     * game turns back into a keysym.
+     */
+    private function sendKey(X11 $screen, int $type, int $keysym): void
+    {
+        $x = $this->x ?? $this->fail('no X');
+        $display = $x->XOpenDisplay($this->display);
+        $event = $x->new('XEvent');
+        $event->xkey->type = $type;
+        $event->xkey->window = $screen->window();
+        $event->xkey->keycode = $x->XKeysymToKeycode($display, $keysym);
+
+        $this->assertNotSame(0, $event->xkey->keycode, "the server has no key for keysym $keysym");
+
+        $x->XSendEvent($display, $screen->window(), 0, 0, FFI::addr($event));
+        $x->XSync($display, 0);
+        $x->XCloseDisplay($display);
+    }
+
+    /**
+     * @return list<array{int, bool}> what the game was told
+     */
+    private function keys(X11 $screen, callable $act): array
+    {
+        $told = [];
+
+        $screen->onKey(function (int $key, bool $down) use (&$told): void
+        {
+            $told []= [$key, $down];
+        });
+
+        $act();
+
+        for ($i = 0; $i < 40; $i++)
+        {
+            $screen->poll();
+            usleep(2_000);
+        }
+
+        return $told;
+    }
+
+    public function testAKeyGoesToTheGameAsItsDoomCodePressedThenReleased(): void
+    {
+        $screen = $this->screen(4, 2, 1);
+
+        $told = $this->keys($screen, function () use ($screen): void
+        {
+            $this->sendKey($screen, 2, 0xFF51);
+            $this->sendKey($screen, 3, 0xFF51);
+            $this->sendKey($screen, 2, 0x61);
+            $this->sendKey($screen, 2, 0xFFE3);
+        });
+
+        $this->assertSame([[0xAC, true], [0xAC, false], [0x61, true], [0x80 + 0x1D, true]], $told);
+    }
+
+    public function testKeysStillDownWhenTheWindowLosesTheKeyboardAreLetGo(): void
+    {
+        $screen = $this->screen(4, 2, 1);
+
+        $told = $this->keys($screen, function () use ($screen): void
+        {
+            $this->sendKey($screen, 2, 0xFF52);
+            $this->sendKey($screen, 2, 0xFFE1);
+            $this->sendKey($screen, 3, 0xFF52);
+            $this->sendKey($screen, 10, 0x61);
+        });
+
+        // NB: Up was let go of, so only shift is left down when the focus goes, and it is let go of for it
+        $this->assertSame([[0xAD, true], [0x80 + 0x36, true], [0xAD, false], [0x80 + 0x36, false]], $told);
     }
 
     public function testWithNoDisplayItSaysSo(): void
