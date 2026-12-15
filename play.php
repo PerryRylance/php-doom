@@ -7,7 +7,7 @@
 //                                       attract loop (title, demos, credits) for ever
 //   php play.php --display <demo>       the same, for one demo
 //
-// WAD       the IWAD (default: DOOM.WAD, the Ultimate Doom one; not in the repository, so mount it)
+// WAD       the IWAD (default: DOOM.WAD, the Ultimate Doom one, which is yours to mount; without it, the shareware one the image has)
 // SCALE     how many times as big the window is as the game's 320x200 (default 2)
 // TRACE_DIR where the trace goes if none is given (default: build/php-traces)
 // PHPDOOM_DETAIL_TIC=<hex> adds the field-by-field state of that tic to the trace, as in the reference
@@ -49,11 +49,13 @@ if ($demo === null && !$serve)
     exit(2);
 }
 
-$wad = getenv('WAD') ?: "$root/DOOM.WAD";
-
-if (!is_file($wad))
+try
 {
-    fwrite(STDERR, "No WAD at $wad. Mount it, or set WAD=\n");
+    $iwad = Doom\Iwad::choose($root, getenv('WAD') ?: null);
+}
+catch (RuntimeException $exception)
+{
+    fwrite(STDERR, $exception->getMessage() . "\n");
     exit(1);
 }
 
@@ -88,14 +90,15 @@ foreach (glob("$root/build/php/c/*.php") ?: [] as $file)
 
 require "$root/build/php/Functions.php";
 
-// NB: The game looks for its WAD by name, in the directory it runs in. doomu.wad is how it knows the Ultimate Doom's fourth episode is there
+// NB: The game looks for its WAD by name, in the directory it runs in. doomu.wad is how it knows the Ultimate Doom's fourth episode is there,
+// doom1.wad that it is the shareware one (Doom\Iwad)
 $run = sys_get_temp_dir() . '/phpdoom-' . getmypid();
 
 mkdir($run);
-symlink((string) realpath($wad), "$run/doomu.wad");
-register_shutdown_function(static function () use ($run): void
+symlink($iwad['path'], "$run/{$iwad['name']}");
+register_shutdown_function(static function () use ($run, $iwad): void
 {
-    @unlink("$run/doomu.wad");
+    @unlink("$run/{$iwad['name']}");
 
     foreach (glob("$run/*") ?: [] as $file)
         @unlink($file);

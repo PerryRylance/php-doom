@@ -7,10 +7,12 @@
 #     git submodule update --init --recursive
 #     docker build -t php-doom .
 #
-# To play, the game needs an X server to show itself on (yours: see docs/PLAYING.md for Windows, macOS and Linux), and DOOM.WAD,
-# which is yours to supply and is never in the image. For example, with an X server on the host listening for TCP:
+# To play, the game needs an X server to show itself on (yours: see docs/PLAYING.md for Windows, macOS and Linux). Your own DOOM.WAD is
+# yours to supply and is never in the image; mount it. With none mounted, the game plays the shareware episode that the build fetched
+# (see below). For example, with an X server on the host listening for TCP:
 #
 #     docker run --rm -e DISPLAY=host.docker.internal:0 -v "$PWD/DOOM.WAD:/app/DOOM.WAD:ro" php-doom
+#     docker run --rm -e DISPLAY=host.docker.internal:0 php-doom
 #
 # Anything else is run by naming it: docker run --rm php-doom composer check
 #
@@ -59,5 +61,9 @@ RUN bash scripts/prep-doom.sh \
 
 # The game itself: translated from those ASTs, so that starting it is instant. (It needs no WAD to be built, only to be played.)
 RUN composer build
+
+# The shareware IWAD (Doom v1.9, the first episode, free to share), for when no DOOM.WAD is mounted. It is downloaded here, and the
+# build fails if it isn't exactly the file whose size and hashes are in the script.
+RUN bash scripts/fetch-shareware.sh shareware
 
 CMD ["php", "-d", "memory_limit=2G", "play.php", "--display"]

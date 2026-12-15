@@ -2,14 +2,14 @@
 
 The game is PHP running in Docker, and it shows itself the way any X program does: it opens a window on an **X server** and draws into it over the X protocol (through libX11 by FFI, `runtime/X11.php`). The X server is whatever you already have on your machine; there is nothing to install on the host except one if you don't. Nothing is exposed on a port.
 
-Once, with the DOOM.WAD you own (Ultimate Doom v1.9) in the project root; it is never in the image or the repository:
+Once. The build downloads the shareware episode (Doom v1.9's `doom1.wad`, free to share) into the image and checks its size and hashes, so the image plays with nothing mounted (and the build fails if the download isn't exactly that file). To play the whole game, put the DOOM.WAD you own (Ultimate Doom v1.9) in the project root and mount it as below: it is never in the image or the repository, and wins over the shareware one when it is there.
 
 ```
 git submodule update --init --recursive
 docker build -t php-doom .
 ```
 
-Then give the container the address of your X server in `DISPLAY` and your WAD, and it plays Doom's own attract loop (title, demos, credits) in a 640x400 window, in real time (about 30 frames a second):
+Then give the container the address of your X server in `DISPLAY` and, if you have one, your WAD (leave the `-v` out to play the shareware episode), and it plays Doom's own attract loop (title, demos, credits) in a 640x400 window, in real time (about 30 frames a second):
 
 | Your machine | X server | Run |
 |---|---|---|
