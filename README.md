@@ -36,7 +36,7 @@ It uses `clang` to produce an AST, and a collection of PHP scripts to transform 
 
 It runs a tiered variable model, we use plain PHP variables and arrays wherever possible, for anything that DOOM uses to perform pointer tricks, we run an emulated linear memory model to faithfully reproduce the outcome.
 
-The build was verified inside a harness against per-tic state hashes obtained from running the original game. All four demos, plus a scripted-keyboar run match the native game on every tic, frame and random-number call.
+The build was verified inside a harness against per-tic state hashes obtained from running the original game. All four demos, plus a scripted-keyboard run match the native game on every tic, frame and random-number call against the shareware and retail WADs.
 
 ## Why?
 Following a long line of DOOM ports to various different places, I noticed nobody has done it for PHP yet!
@@ -57,3 +57,5 @@ Tests can be run via `docker run --rm php-doom composer check`.
 docker run --rm -v "$PWD/DOOM.WAD:/app/DOOM.WAD:ro" php-doom composer verify:port
 ```
 
+## Notes
+With thanks to [Diego Crespo](https://www.deusinmachina.net/p/lets-compile-linux-doom)
