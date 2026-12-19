@@ -43,6 +43,9 @@ RUN apt-get update \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
+# OPcache and the JIT for the CLI, which PHP has off: about twice the speed (see the file for what it is and why)
+COPY docker/php-doom.ini /etc/php/${PHP_VERSION}/cli/conf.d/99-php-doom.ini
+
 WORKDIR /app
 
 # Dependencies first, so source edits don't bust the composer layer

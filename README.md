@@ -5,6 +5,8 @@ This project contains a working translator that builds DOOM in PHP from the orig
 Building downloads the 1.9 shareware WAD from the internet.
 
 ```
+git clone https://github.com/PerryRylance/php-doom
+cd php-doom
 git submodule update --init --recursive
 docker build -t php-doom .
 ```
