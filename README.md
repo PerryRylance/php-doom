@@ -59,5 +59,8 @@ Tests can be run via `docker run --rm php-doom composer check`.
 docker run --rm -v "$PWD/DOOM.WAD:/app/DOOM.WAD:ro" php-doom composer verify:port
 ```
 
+## License
+Licensed under GPL-2.0. DOOM's source is © ZeniMax Media / id Software, also GPL-2.0. Not affiliated with id Software or ZeniMax.
+
 ## Notes
 With thanks to [Diego Crespo](https://www.deusinmachina.net/p/lets-compile-linux-doom)

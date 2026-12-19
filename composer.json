@@ -62,5 +62,6 @@
     },
     "config": {
         "process-timeout": 0
-    }
+    },
+    "license": "GLP-2.0-only"
 }
